@@ -10,6 +10,7 @@ export default function PageHeader() {
         <Link href="/#home">Home</Link>
         <Link href="/#events">Rides</Link>
         <Link href="/#community">Community</Link>
+        <Link href="/crew/">Crew</Link>
       </nav>
       <Link className="header-login" href="/">Back to PFH</Link>
     </header>

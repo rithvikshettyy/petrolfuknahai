@@ -34,7 +34,7 @@ export default function Home() {
       <HomeHeader />
       <main id="main">
         <section id="home" className="hero">
-          <div className="hero-image" role="img" aria-label="Rider wearing a black PFH hoodie with “Petrol Fukna Hai” printed down the sleeve"></div>
+          <div className="hero-image" role="img" aria-label="Two PFH riders in crew hoodies standing with their bikes in a parking garage at night"></div>
           <div className="hero-grain"></div>
           <div className="hero-content">
             <h1 className="hero-title">
@@ -47,7 +47,7 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <a className="button red" href="#events">FIND THE NEXT RIDE <span className="button-icon">+</span></a>
-              <a className="button outline" href="#community">MEET THE CREW</a>
+              <Link className="button outline" href="/crew/">MEET THE CREW</Link>
             </div>
           </div>
           <div className="hero-side">EST. FOR THE LOVE OF RIDING</div>

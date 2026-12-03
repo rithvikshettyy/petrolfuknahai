@@ -11,6 +11,7 @@ const COLUMNS = [
     links: [
       { href: '/#events', label: 'Upcoming rides' },
       { href: '/#community', label: 'The community' },
+      { href: '/crew/', label: 'Meet the crew' },
       { href: '/#instagram', label: 'Ride photos' },
     ],
   },
