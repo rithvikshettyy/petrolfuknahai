@@ -42,7 +42,7 @@ function RiderCard({ rider, isMe }) {
             {rider.bike_name && <li><Bike aria-hidden="true" /> {rider.bike_name}{rider.bike_cc ? ` · ${rider.bike_cc}cc` : ''}</li>}
             {rider.city && <li><MapPin aria-hidden="true" /> {rider.city}</li>}
             {rider.followers !== undefined && (
-              <li><Users aria-hidden="true" /> {Number(rider.followers) || 0} {Number(rider.followers) === 1 ? 'follower' : 'followers'}</li>
+              <li><Users aria-hidden="true" /> {Number(rider.followers) || 0} {Number(rider.followers) === 1 ? 'follower' : 'followers'} · {Number(rider.following) || 0} following</li>
             )}
           </ul>
           <span className="rider-card-foot">
