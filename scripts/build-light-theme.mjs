@@ -18,7 +18,7 @@ const PHOTO_SCOPES = [
   /\.red(?![\w-])/, /\[aria-pressed=true\]/, /\.theme-swatch/, /\.follow-row-button(?!\.on)/, /\.followers-overlay/, /\.notify-badge/, /\.notify-follow(?!\.on)/,
 ];
 
-const COLOR_PROPS = /^(color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|text-shadow|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule|--[\w-]+)$/;
+const COLOR_PROPS = /^(color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|text-shadow|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule|-webkit-text-stroke(-color)?|--[\w-]+)$/;
 const SHADOW_PROPS = /^(box-shadow|text-shadow)$/;
 const COLOR_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|(?<![\w-])(?:white|black)(?![\w-])/g;
 
@@ -73,7 +73,7 @@ function mapColor(token, kind) {
 
 const kindOf = prop =>
   SHADOW_PROPS.test(prop) ? 'shadow'
-  : /^(border|outline|column-rule|--line)/.test(prop) ? 'border'
+  : /^(border|outline|column-rule|-webkit-text-stroke|--line)/.test(prop) ? 'border'
   : /^(color|fill|stroke|caret-color|text-decoration-color|--white|--muted)$/.test(prop) ? 'text'
   : 'fill';
 
