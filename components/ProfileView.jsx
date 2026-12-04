@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CityInput from './CityInput';
+import FollowList from './FollowList';
 import { normalizeCity } from '@/lib/cities';
 import { isUsernameAvailable, looksLikeTaken, TAKEN_MESSAGE } from '@/lib/usernames';
 import DatePicker from './DatePicker';
@@ -411,6 +412,8 @@ export default function ProfileView() {
           </nav>
         </div>
       </div>
+
+      <FollowList />
 
       <section className="dash-edit" id="edit">
         <div className="dash-edit-intro">

@@ -476,3 +476,29 @@ input,select{color-scheme:dark}
 .theme-toggle:hover{border-color:var(--red);color:var(--red)}
 @media(min-width:701px){.site-header>.header-guest{justify-self:end;margin-left:0}}
 @media(max-width:700px){.theme-toggle{width:34px;height:34px}.theme-toggle svg{width:16px;height:16px}}
+
+/* Dashboard: followers / following */
+.dash-follows{margin-top:24px;border:1px solid var(--line);background:var(--surface);padding:36px 44px}
+.dash-follows-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.dash-follows-head h2{font-size:clamp(36px,5vw,56px);line-height:.95;margin-top:10px}
+.dash-follows-head .community-tabs{margin-bottom:0}
+.follow-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.follow-row{position:relative;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;transition:border-color .2s}
+.follow-row:hover{border-color:#77796d}
+.follow-row-link{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.follow-row-link:after{content:'';position:absolute;inset:0}
+.follow-row-avatar{width:48px;height:48px;font-size:17px;border:1px solid var(--red)}
+.follow-row-avatar img{width:100%;height:100%;object-fit:cover}
+.follow-row-text{display:flex;flex-direction:column;min-width:0}
+.follow-row-text strong{font-size:15px;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-row-text small{font-size:13px;color:#8a8c80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow-row-button{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;flex:none;padding:7px 11px;border:1px solid var(--red);border-radius:var(--r-sm);background:var(--red);color:white;font:600 12px var(--body);cursor:pointer}
+.follow-row-button svg{width:14px;height:14px}
+.follow-row-button.on{background:transparent;border-color:var(--line);color:#a9ab9f}
+.follow-row-button.on:hover{border-color:var(--red);color:var(--red)}
+.follow-row-button:disabled{opacity:.7;cursor:progress}
+.follow-row-arrow{width:16px;height:16px;color:var(--red);flex:none}
+.follow-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:26px;border:1px dashed var(--line);border-radius:var(--r);color:#a9ab9f}
+.follow-empty svg{width:24px;height:24px;color:var(--red)}
+.follow-hidden{margin-top:12px;font-size:13px;color:#8a8c80}
+@media(max-width:700px){.dash-follows{padding:26px 20px}.follow-list{grid-template-columns:1fr}.follow-row-button span{display:none}}
