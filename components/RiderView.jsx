@@ -1,8 +1,9 @@
 'use client';
 import { ArrowLeft, LoaderCircle, LogIn, UserCheck, UserPen, UserPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Calligraphy from './Calligraphy';
+import FollowersDialog from './FollowersDialog';
 import { RiderAvatar } from './CommunityView';
 import { fetchRiders, joinedLabel, safeImage, setFollow } from '@/lib/riders';
 
@@ -14,6 +15,8 @@ export default function RiderView() {
   const [isMe, setIsMe] = useState(false);
   const [error, setError] = useState('');
   const [follow, setFollowState] = useState({ on: false, count: 0, busy: false, error: '' });
+  const [listTab, setListTab] = useState(null); // 'followers' | 'following' while the popup is open
+  const closeList = useCallback(() => setListTab(null), []);
 
   useEffect(() => {
     let active = true;
@@ -95,8 +98,12 @@ export default function RiderView() {
           {hasFollows && (
             <div className="rider-follow">
               <p className="rider-follow-counts">
-                <span><strong>{follow.count}</strong> {follow.count === 1 ? 'follower' : 'followers'}</span>
-                <span><strong>{Number(rider.following) || 0}</strong> following</span>
+                <button type="button" className="follow-count-button" onClick={() => setListTab('followers')}>
+                  <strong>{follow.count}</strong> {follow.count === 1 ? 'follower' : 'followers'}
+                </button>
+                <button type="button" className="follow-count-button" onClick={() => setListTab('following')}>
+                  <strong>{Number(rider.following) || 0}</strong> following
+                </button>
               </p>
               {!isMe && (
                 <button
@@ -147,6 +154,15 @@ export default function RiderView() {
           </article>
         </div>
       </div>
+      {listTab && (
+        <FollowersDialog
+          key={rider.id}
+          rider={rider}
+          initialTab={listTab}
+          counts={{ followers: follow.count, following: Number(rider.following) || 0 }}
+          onClose={closeList}
+        />
+      )}
     </main>
   );
 }

@@ -15,7 +15,7 @@ const PHOTO_SCOPES = [
   /\.hero(?![\w-])/, /\.hero-/, /\.community-image/, /\.ride-photo/, /\.auth-art/, /\.crew-hero/, /\.crew-photo/,
   /\.has-photo/, /\.ride-card-poster/, /\.rider-card-cover/, /\.rider-card-you/, /\.cropper/, /\.dash-hero/,
   /\.gallery/, /\.insta/, /\.rides-banner/, /\.ride-card-banner img/, /\.pass-foot/, /\.button\.red/,
-  /\.red(?![\w-])/, /\[aria-pressed=true\]/, /\.theme-swatch/, /\.follow-row-button(?!\.on)/,
+  /\.red(?![\w-])/, /\[aria-pressed=true\]/, /\.theme-swatch/, /\.follow-row-button(?!\.on)/, /\.followers-overlay/,
 ];
 
 const COLOR_PROPS = /^(color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|text-shadow|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule|--[\w-]+)$/;

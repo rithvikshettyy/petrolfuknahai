@@ -509,3 +509,19 @@ input,select{color-scheme:dark}
 .pass-follow-counts a:hover{color:var(--red)}
 .pack-anchor{position:absolute;top:-100px}
 .dash-follows{position:relative}
+
+/* Rider profile: clickable follower counts and the followers popup */
+.follow-count-button{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;transition:color .2s}
+.follow-count-button:hover,.follow-count-button:focus-visible{color:var(--red)}
+.follow-count-button:hover strong{color:var(--red)}
+.followers-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:#0b0b0acc;animation:datepicker-in .16s ease-out}
+.followers-dialog{width:min(560px,100%);max-height:min(680px,calc(100vh - 40px));display:flex;flex-direction:column;gap:16px;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 30px 80px #000c;outline:none}
+.followers-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.followers-head h2{font-size:24px}
+.followers-close{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:var(--r-sm);background:transparent;color:inherit;cursor:pointer}
+.followers-close:hover{border-color:var(--red);color:var(--red)}
+.followers-close svg{width:18px;height:18px}
+.followers-dialog .community-tabs{align-self:flex-start;margin-bottom:0}
+.followers-body{overflow:auto;min-height:120px}
+.follow-list.single{grid-template-columns:1fr}
+@media(max-width:700px){.followers-overlay{place-items:end stretch;padding:0}.followers-dialog{width:100%;max-height:85vh;border-radius:var(--r) var(--r) 0 0;padding:20px}}

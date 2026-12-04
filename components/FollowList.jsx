@@ -7,16 +7,18 @@ import { fetchConnections, riderHref, setFollow } from '@/lib/riders';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function RiderRow({ rider, showFollowBack, onToggle, busy }) {
+// plainLink: use a normal link (full page load), needed when moving between two /rider/ pages.
+export function RiderRow({ rider, showFollowBack, onToggle, busy, plainLink = false }) {
+  const RowLink = plainLink ? 'a' : Link;
   return (
     <li className="follow-row">
-      <Link className="follow-row-link" href={riderHref(rider.username)}>
+      <RowLink className="follow-row-link" href={riderHref(rider.username)}>
         <RiderAvatar rider={rider} className="follow-row-avatar" />
         <span className="follow-row-text">
           <strong>{rider.full_name || rider.username}</strong>
           <small>@{rider.username}{rider.bike_name ? ` · ${rider.bike_name}` : ''}{rider.city ? ` · ${rider.city}` : ''}</small>
         </span>
-      </Link>
+      </RowLink>
       {showFollowBack && (
         <button
           type="button"
