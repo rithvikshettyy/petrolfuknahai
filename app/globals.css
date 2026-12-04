@@ -160,3 +160,90 @@
 @media(max-width:1000px){.crew-core-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){.crew-core-grid{grid-template-columns:repeat(2,1fr);gap:10px}.crew-member h3{font-size:16px;padding:14px 14px 0}.crew-member-role{padding:5px 14px 14px}.crew-member-bike{margin:-6px 14px 14px}}
 
+
+input,select{color-scheme:dark}
+.datepicker{position:relative}
+.datepicker-label{font-size:13px;font-weight:500;display:block;color:#d3d3c8}
+.datepicker-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:7px;padding:13px 14px;background:#191a16;border:1px solid #46483c;color:var(--white);font-size:15px;text-align:left;cursor:pointer}
+.datepicker-trigger.empty{color:#77796d}
+.datepicker-trigger:hover,.datepicker-trigger[aria-expanded=true]{border-color:#7b806c}
+.datepicker-trigger svg{width:18px;height:18px;color:var(--red);flex-shrink:0}
+.datepicker-pop{position:absolute;z-index:40;top:calc(100% + 8px);left:0;width:min(320px,calc(100vw - 40px));background:#151611;border:1px solid #46483c;box-shadow:0 22px 50px #000c;padding:16px;animation:datepicker-in .16s ease-out}
+@keyframes datepicker-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.datepicker-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.datepicker-head select{flex:1;min-width:0;background:#191a16;border:1px solid #34362c;color:var(--white);font:600 14px var(--body);padding:8px 6px;cursor:pointer}
+.datepicker-head select:hover{border-color:#7b806c}
+.datepicker-nav{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;background:transparent;border:1px solid #34362c;color:#d3d3c8;cursor:pointer}
+.datepicker-nav:hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.datepicker-nav:disabled{opacity:.3;cursor:default}
+.datepicker-nav svg{width:17px;height:17px}
+.datepicker-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.datepicker-weekday{text-align:center;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#77796d;padding:4px 0 8px}
+.datepicker-day{aspect-ratio:1;display:grid;place-items:center;background:transparent;border:1px solid transparent;color:#e3e2da;font-size:14px;cursor:pointer;transition:background .12s,border-color .12s}
+.datepicker-day:hover:not(:disabled){background:#24261e;border-color:#46483c}
+.datepicker-day.outside{color:#55574c}
+.datepicker-day.today{border-color:#5b5e4e}
+.datepicker-day.selected{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.datepicker-day:disabled{color:#3a3c33;cursor:not-allowed}
+.datepicker-day:focus-visible,.datepicker-nav:focus-visible,.datepicker-head select:focus-visible,.datepicker-trigger:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.datepicker-foot{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid #2a2b24}
+.datepicker-foot button{background:transparent;border:0;color:#a9ab9f;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:4px 2px;cursor:pointer}
+.datepicker-foot button:hover{color:var(--red)}
+.signup-next{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.signup-next .button{flex:1;min-width:170px;justify-content:center}
+.pass-photo .avatar-empty{display:grid;place-items:center;position:relative;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 50% 35%,#2a2c24,#161712 70%);background-clip:content-box;color:var(--white);font:400 52px/1 var(--heading);letter-spacing:.02em}
+.pass-photo .avatar-empty:hover{background:radial-gradient(circle at 50% 35%,#34362c,#1a1b15 70%);background-clip:content-box}
+.avatar-badge{position:absolute;right:4px;bottom:6px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--red);border:3px solid #11120f;color:#fff}
+.avatar-badge svg{width:17px;height:17px}
+.pass-photo:has(input:focus-visible) .avatar-empty{outline:2px solid var(--red);outline-offset:4px}
+.dash-edit .profile-form-grid{gap:20px}
+.input-prefix{display:flex;align-items:stretch;margin-top:7px;background:#191a16;border:1px solid #46483c}
+.input-prefix>span{display:grid;place-items:center;padding:0 0 0 14px;color:var(--red);font-weight:700}
+.input-prefix input{margin:0;border:0;padding-left:4px;background:transparent}
+.input-prefix:focus-within{outline:2px solid var(--red);outline-offset:-1px}
+.input-prefix input:focus{outline:none}
+@media(max-width:700px){.dash-edit .profile-form-grid{grid-template-columns:1fr}.dash-edit .profile-form-grid .wide{grid-column:auto}}
+.garage-tile.has-photo{background-image:linear-gradient(90deg,#1b1b19f2 0%,#1b1b19b3 40%,#1b1b1933 75%,#1b1b1900),linear-gradient(0deg,#1b1b19cc 0%,#1b1b1900 45%),var(--bike-photo);background-position:center}
+.garage-upload{position:absolute;top:18px;right:18px;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:9px 13px;background:#111110b3;border:1px solid #ffffff2e;color:var(--white);font-size:10px;font-weight:700;letter-spacing:.16em;cursor:pointer;backdrop-filter:blur(6px);transition:border-color .2s,color .2s}
+.garage-upload:hover{border-color:var(--red);color:#fff}
+.garage-upload svg{width:15px;height:15px;color:var(--red)}
+.garage-upload[aria-busy=true]{opacity:.7;cursor:wait}
+.garage-upload:has(input:focus-visible){outline:2px solid var(--red);outline-offset:2px}
+.garage-status{position:absolute;top:62px;right:18px;z-index:2;font-size:12px;color:#c9cbbf;background:#111110cc;padding:5px 10px}
+.garage-status.error{color:#ffa2a2}
+.garage-status.success{color:#c4d59e}
+@media(max-width:700px){.garage-upload{top:14px;right:14px;padding:8px 10px}.garage-status{top:56px;right:14px}}
+.cropper-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:#050505d9;backdrop-filter:blur(4px);animation:datepicker-in .16s ease-out}
+.cropper{width:min(560px,100%);max-height:calc(100svh - 40px);overflow:auto;background:#151611;border:1px solid #46483c;box-shadow:0 30px 80px #000;padding:22px;outline:none}
+.cropper-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cropper-head h2{font-size:26px;letter-spacing:.01em}
+.cropper-close{display:grid;place-items:center;width:36px;height:36px;background:transparent;border:1px solid #34362c;color:#d3d3c8;cursor:pointer}
+.cropper-close:hover{border-color:var(--red);color:var(--red)}
+.cropper-close svg{width:18px;height:18px}
+.cropper-frame{position:relative;width:100%;overflow:hidden;background:#0c0c0b;cursor:grab;touch-action:none;user-select:none}
+.cropper-frame:active{cursor:grabbing}
+.cropper-frame:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.cropper-frame img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none}
+.cropper-guide{position:absolute;inset:0;pointer-events:none;border:2px solid #ffffffcc;background-image:linear-gradient(#ffffff26 1px,transparent 1px),linear-gradient(90deg,#ffffff26 1px,transparent 1px);background-size:33.333% 33.333%;background-position:-1px -1px}
+.cropper-frame.circle .cropper-guide{border-radius:50%;border-color:var(--red);background:none;box-shadow:0 0 0 999px #000000c8}
+.cropper-zoom{display:flex;align-items:center;gap:10px;margin-top:18px}
+.cropper-zoom button{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;background:transparent;border:1px solid #34362c;color:#d3d3c8;cursor:pointer}
+.cropper-zoom button:hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.cropper-zoom button:disabled{opacity:.35;cursor:default}
+.cropper-zoom svg{width:16px;height:16px}
+.cropper-zoom input[type=range]{flex:1;margin:0;padding:0;border:0;background:transparent;accent-color:var(--red);height:34px}
+.cropper-reset{margin-left:4px}
+.cropper-hint{font-size:12px;color:#77796d;margin-top:10px}
+.cropper-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+@media(max-width:500px){.cropper{padding:16px}.cropper-actions .button{flex:1;justify-content:center}}
+.garage-upload{width:40px;height:40px;padding:0;justify-content:center}
+.garage-upload svg{width:18px;height:18px}
+.garage-status{top:66px}
+.pass-photo-status{font-size:12px;color:#c9cbbf;margin-top:8px;text-align:center}
+.pass-photo-status.error{color:#ffa2a2}
+.pass-photo-status.success{color:#c4d59e}
+.spin{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.garage-upload{top:14px;right:14px;padding:0}.garage-status{top:60px}}
+.garage-status,.pass-photo-status{animation:notice-in .2s ease-out}
+@keyframes notice-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}

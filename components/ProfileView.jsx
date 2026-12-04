@@ -1,20 +1,15 @@
 'use client';
-import { Plus, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Camera, Check, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import DatePicker from './DatePicker';
 import FormMessage from './FormMessage';
+import ImageCropper from './ImageCropper';
 import Calligraphy from './Calligraphy';
 import { upcomingRides, rideDate, registrationUrl } from './Rides';
 import { PFH, PFH_CONFIG, WHATSAPP_URL, INSTAGRAM_URL } from '@/lib/pfh';
 import { useAuthCallback } from '@/lib/useAuthCallback';
-
-function formatDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
-  if (!match) return value || '';
-  const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
-  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
 
 const DEFAULT_AVATAR = '/assets/avatar.svg';
 
@@ -27,6 +22,9 @@ const PREVIEW_USER = {
   user_metadata: { full_name: 'Aaditya Naik', username: 'aadida7', city: 'Mumbai', bike_name: 'Vstorm', bike_cc: 248, date_of_birth: '2002-05-10', bio: '' },
 };
 const isPreview = () => process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).has('preview');
+const DETAIL_KEYS = ['full_name', 'username', 'city', 'bike_name', 'bike_cc', 'date_of_birth'];
+const detailsFrom = data => Object.fromEntries(DETAIL_KEYS.map(key => [key, data?.[key] == null ? '' : String(data[key])]));
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const AVATAR_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 function safeImage(value) {
@@ -47,7 +45,9 @@ export default function ProfileView() {
   const [profile, setProfile] = useState(null);
   const [databaseProfile, setDatabaseProfile] = useState(false);
   const [bio, setBio] = useState('');
-  const [selectedAvatar, setSelectedAvatar] = useState(null);
+  const [details, setDetails] = useState(detailsFrom(null));
+  const [dbColumns, setDbColumns] = useState([]);
+  const [avatarStatus, setAvatarStatus] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -56,6 +56,10 @@ export default function ProfileView() {
   const [rideState, setRideState] = useState('loading');
   const [isAdmin, setIsAdmin] = useState(false);
   const avatarInput = useRef(null);
+  const [bikePreview, setBikePreview] = useState(null);
+  const [bikeStatus, setBikeStatus] = useState(null);
+  // The photo being cropped: { kind: 'avatar' | 'bike', file }.
+  const [crop, setCrop] = useState(null);
 
   // The rider's next ride, from the same public rides table as the home page.
   useEffect(() => {
@@ -72,6 +76,7 @@ export default function ProfileView() {
     if (isPreview()) {
       setCurrentUser(PREVIEW_USER);
       setProfile({ ...PREVIEW_USER.user_metadata });
+      setDetails(detailsFrom(PREVIEW_USER.user_metadata));
       setIsAdmin(true);
       setMessage(null);
       return;
@@ -89,13 +94,20 @@ export default function ProfileView() {
         try {
           const token = await PFH.accessToken();
           const rows = await PFH.request('/rest/v1/profiles?id=eq.' + encodeURIComponent(user.id) + '&select=*', { token });
-          if (Array.isArray(rows) && rows[0]) { loaded = { ...metadata, ...rows[0] }; fromDatabase = true; }
+          if (Array.isArray(rows) && rows[0]) {
+            // The profiles row wins over sign-up metadata, except for blank columns.
+            const filled = Object.fromEntries(Object.entries(rows[0]).filter(([, v]) => v !== null && v !== ''));
+            loaded = { ...metadata, ...filled };
+            fromDatabase = true;
+            if (active) setDbColumns(Object.keys(rows[0]));
+          }
         } catch { /* Auth metadata is a valid source for the rider's own details if the optional profiles table is unavailable. */ }
         if (!active) return;
         setCurrentUser(user);
         setProfile(loaded);
         setDatabaseProfile(fromDatabase);
         setBio(loaded.bio || '');
+        setDetails(detailsFrom(loaded));
         setMessage(null);
         PFH.accessToken()
           .then(token => PFH.request('/rest/v1/rpc/is_admin', { method: 'POST', token, body: {} }))
@@ -110,6 +122,19 @@ export default function ProfileView() {
 
   // Release the preview object URL when it changes or the page unmounts.
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  useEffect(() => () => { if (bikePreview) URL.revokeObjectURL(bikePreview); }, [bikePreview]);
+
+  // Photo notices fade after 5s; errors and "Uploading…" stay until they change.
+  useEffect(() => {
+    if (!bikeStatus || bikeStatus.type === 'error' || bikeStatus.text === 'Uploading…') return;
+    const timer = setTimeout(() => setBikeStatus(null), 5000);
+    return () => clearTimeout(timer);
+  }, [bikeStatus]);
+  useEffect(() => {
+    if (!avatarStatus || avatarStatus.type === 'error' || avatarStatus.text === 'Uploading…') return;
+    const timer = setTimeout(() => setAvatarStatus(null), 5000);
+    return () => clearTimeout(timer);
+  }, [avatarStatus]);
 
   async function onLogout() {
     setLoggingOut(true);
@@ -117,27 +142,107 @@ export default function ProfileView() {
     router.push('/login/');
   }
 
+  // Originals can be large; the cropper re-encodes them well under the 5 MB storage limit.
+  const MAX_ORIGINAL = 20 * 1024 * 1024;
+
   function onAvatarChange(event) {
     const file = event.target.files[0];
-    setSelectedAvatar(null);
-    setPreviewUrl(null);
-    setAvatarFailed(false);
+    event.target.value = '';
     if (!file) return;
-    if (!AVATAR_TYPES[file.type] || file.size > 5 * 1024 * 1024) {
-      event.target.value = '';
-      setSaveMessage({ text: 'Choose a JPG, PNG or WebP image smaller than 5 MB.', type: 'error' });
+    if (!AVATAR_TYPES[file.type] || file.size > MAX_ORIGINAL) {
+      setAvatarStatus({ text: 'Choose a JPG, PNG or WebP image smaller than 20 MB.', type: 'error' });
       return;
     }
-    setSelectedAvatar(file);
+    setCrop({ kind: 'avatar', file });
+  }
+
+  // Like the bike photo, the profile photo saves as soon as it is cropped.
+  async function uploadAvatar(file) {
+    setAvatarFailed(false);
     setPreviewUrl(URL.createObjectURL(file));
-    setSaveMessage({ text: 'Photo preview ready. Save changes to upload it.' });
+    if (isPreview()) { setAvatarStatus({ text: 'Preview mode: not uploaded.' }); return; }
+    setAvatarStatus({ text: 'Uploading…' });
+    try {
+      const token = await PFH.accessToken();
+      if (!token) throw new Error('Your session has expired. Please log in again.');
+      await persist({ avatar_url: await uploadImage(file, 'avatar', token) }, token);
+      setAvatarStatus({ text: 'Photo saved.', type: 'success' });
+    } catch (error) {
+      setPreviewUrl(null);
+      setAvatarStatus({ text: 'Upload failed: ' + error.message, type: 'error' });
+    }
+  }
+
+  // Saves fields to the profiles row (only columns it has) and always to auth metadata.
+  async function persist(updates, token) {
+    if (databaseProfile) {
+      const rowUpdates = Object.fromEntries(Object.entries(updates).filter(([key]) => dbColumns.includes(key)));
+      if (Object.keys(rowUpdates).length) {
+        const saved = await PFH.request('/rest/v1/profiles?id=eq.' + encodeURIComponent(currentUser.id), {
+          method: 'PATCH', token, body: rowUpdates, headers: { Prefer: 'return=representation' },
+        });
+        if (!Array.isArray(saved) || saved.length !== 1) throw new Error('Your profile could not be updated. Please try again or contact PFH.');
+      }
+    }
+    const merged = { ...(currentUser.user_metadata || {}), ...updates };
+    await PFH.updateMetadata(merged);
+    setCurrentUser(user => ({ ...user, user_metadata: merged }));
+    setProfile(value => ({ ...value, ...updates }));
+  }
+
+  async function uploadImage(file, prefix, token) {
+    const path = currentUser.id + '/' + prefix + '-' + crypto.randomUUID() + '.' + AVATAR_TYPES[file.type];
+    await PFH.request('/storage/v1/object/rider-avatars/' + path, {
+      method: 'POST', token, body: file, headers: { 'Content-Type': file.type, 'x-upsert': 'false' },
+    });
+    return PFH_CONFIG.url + '/storage/v1/object/public/rider-avatars/' + path;
+  }
+
+  // The bike photo uploads as soon as it is chosen; no separate save step.
+  function onBikeChange(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!AVATAR_TYPES[file.type] || file.size > MAX_ORIGINAL) {
+      setBikeStatus({ text: 'Use a JPG, PNG or WebP under 20 MB.', type: 'error' });
+      return;
+    }
+    setBikeStatus(null);
+    setCrop({ kind: 'bike', file });
+  }
+
+  async function uploadBike(file) {
+    setBikePreview(URL.createObjectURL(file));
+    if (isPreview()) { setBikeStatus({ text: 'Preview mode: not uploaded.' }); return; }
+    setBikeStatus({ text: 'Uploading…' });
+    try {
+      const token = await PFH.accessToken();
+      if (!token) throw new Error('Your session has expired. Please log in again.');
+      await persist({ bike_photo_url: await uploadImage(file, 'bike', token) }, token);
+      setBikeStatus({ text: 'Bike photo saved.', type: 'success' });
+    } catch (error) {
+      setBikePreview(null);
+      setBikeStatus({ text: 'Upload failed: ' + error.message, type: 'error' });
+    }
   }
 
   async function onSubmit(event) {
     event.preventDefault();
     if (saving) return;
+    const clean = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v.trim()]));
+    const problem =
+      !clean.full_name ? 'Please enter your full name.'
+      : !/^[A-Za-z0-9_]{3,30}$/.test(clean.username) ? 'Usernames are 3–30 letters, numbers or underscores.'
+      : !clean.bike_name ? 'Please enter your bike name.'
+      : !/^\d+$/.test(clean.bike_cc) || +clean.bike_cc < 1 || +clean.bike_cc > 10000 ? 'Enter an engine capacity between 1 and 10000 CC.'
+      : !clean.city ? 'Please enter your city.'
+      : !clean.date_of_birth ? 'Please pick your date of birth.'
+      : clean.date_of_birth > todayIso() ? 'Your date of birth must be in the past.'
+      : null;
+    if (problem) { setSaveMessage({ text: problem, type: 'error' }); return; }
+    const detailUpdates = { ...clean, bike_cc: Number(clean.bike_cc) };
     if (isPreview()) {
-      setProfile(value => ({ ...value, bio: bio.trim(), ...(previewUrl ? { avatar_url: '' } : {}) }));
+      setProfile(value => ({ ...value, ...detailUpdates, bio: bio.trim() }));
       setSaveMessage({ text: 'Preview mode: nothing was saved.', type: 'success' });
       return;
     }
@@ -146,41 +251,28 @@ export default function ProfileView() {
     try {
       const token = await PFH.accessToken();
       if (!token) throw new Error('Your session has expired. Please log in again.');
-      let avatarUrl = profile.avatar_url || '';
-      if (selectedAvatar) {
-        const uploadedPath = currentUser.id + '/avatar-' + crypto.randomUUID() + '.' + AVATAR_TYPES[selectedAvatar.type];
-        await PFH.request('/storage/v1/object/rider-avatars/' + uploadedPath, {
-          method: 'POST', token, body: selectedAvatar, headers: { 'Content-Type': selectedAvatar.type, 'x-upsert': 'false' },
-        });
-        avatarUrl = PFH_CONFIG.url + '/storage/v1/object/public/rider-avatars/' + uploadedPath;
-      }
-      const updates = { bio: bio.trim(), avatar_url: avatarUrl };
-      if (databaseProfile) {
-        const saved = await PFH.request('/rest/v1/profiles?id=eq.' + encodeURIComponent(currentUser.id), {
-          method: 'PATCH', token, body: updates, headers: { Prefer: 'return=representation' },
-        });
-        if (!Array.isArray(saved) || saved.length !== 1) throw new Error('Your profile could not be updated. Please try again or contact PFH.');
-      } else {
-        const merged = { ...(currentUser.user_metadata || {}), ...updates };
-        await PFH.updateMetadata(merged);
-        setCurrentUser(user => ({ ...user, user_metadata: merged }));
-      }
-      setProfile(value => ({ ...value, ...updates }));
-      setSelectedAvatar(null);
-      setPreviewUrl(null);
-      setAvatarFailed(false);
-      if (avatarInput.current) avatarInput.current.value = '';
+      await persist({ ...detailUpdates, bio: bio.trim() }, token);
       setSaveMessage({ text: 'Your rider profile has been saved!', type: 'success' });
     } catch (error) {
       // If an upload succeeded but saving failed, the object is retained for retry/administrator cleanup.
-      setSaveMessage({ text: 'Could not save your profile: ' + error.message, type: 'error' });
+      const taken = error.code === '23505' || /duplicate key|already exists/i.test(error.message);
+      setSaveMessage({ text: taken ? 'That username is already taken. Try another one.' : 'Could not save your profile: ' + error.message, type: 'error' });
     } finally {
       setSaving(false);
     }
   }
 
+  const setDetail = key => event => setDetails(d => ({ ...d, [key]: event.target.value }));
+  const saved = detailsFrom(profile);
+  const dirty = Boolean(profile) && (DETAIL_KEYS.some(key => details[key].trim() !== saved[key]) || bio.trim() !== (profile.bio || ''));
+  function resetDetails() { setDetails(saved); setBio(profile.bio || ''); setSaveMessage(null); }
   const picture = previewUrl || (avatarFailed ? DEFAULT_AVATAR : safeImage(profile?.avatar_url));
   const field = key => profile?.[key] || '';
+  const avatarUploading = avatarStatus?.text === 'Uploading…';
+  const bikeUploading = bikeStatus?.text === 'Uploading…';
+  const savedBike = profile?.bike_photo_url ? safeImage(profile.bike_photo_url) : null;
+  const bikePhoto = bikePreview || (savedBike !== DEFAULT_AVATAR ? savedBike : null);
+  const initials = field('full_name').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'PFH';
   const firstName = (field('full_name').trim().split(/\s+/)[0] || 'rider').toUpperCase();
   const memberSince = currentUser?.created_at
     ? new Date(currentUser.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
@@ -225,13 +317,18 @@ export default function ProfileView() {
           </header>
           <div className="pass-photo">
             {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied remote/blob URLs */}
-            <img className="avatar" id="profilePicture" src={picture} alt="Your rider avatar" onError={() => setAvatarFailed(true)} />
-            <label htmlFor="avatarInput" className="upload-control">{previewUrl ? 'CHOOSE ANOTHER' : 'CHANGE PHOTO'}</label>
-            <input id="avatarInput" ref={avatarInput} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={onAvatarChange} disabled={saving} />
-            {selectedAvatar && (
-              <button className="button red pass-save" type="submit" form="profileForm" disabled={saving}>
-                {saving ? 'SAVING…' : 'SAVE PHOTO'}
-              </button>
+            {picture === DEFAULT_AVATAR ? (
+              <label htmlFor="avatarInput" className="avatar avatar-empty" id="profilePicture" aria-label="No photo yet. Add a rider photo">
+                <span aria-hidden="true">{initials}</span>
+                <span className="avatar-badge" aria-hidden="true"><Camera /></span>
+              </label>
+            ) : (
+              <img className="avatar" id="profilePicture" src={picture} alt="Your rider avatar" onError={() => setAvatarFailed(true)} />
+            )}
+            <label htmlFor="avatarInput" className="upload-control">{avatarUploading ? 'UPLOADING…' : picture === DEFAULT_AVATAR ? 'ADD PHOTO' : 'CHANGE PHOTO'}</label>
+            <input id="avatarInput" ref={avatarInput} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={onAvatarChange} disabled={avatarUploading} />
+            {avatarStatus && !avatarUploading && (
+              <p className={'pass-photo-status' + (avatarStatus.type ? ' ' + avatarStatus.type : '')} role="status">{avatarStatus.text}</p>
             )}
           </div>
           <h2 id="displayName">{field('full_name') || 'PFH RIDER'}</h2>
@@ -246,7 +343,28 @@ export default function ProfileView() {
         </article>
 
         <div className="dash-side">
-          <article className="dash-tile garage-tile">
+          <article
+            className={'dash-tile garage-tile' + (bikePhoto ? ' has-photo' : '')}
+            style={bikePhoto ? { '--bike-photo': `url(${JSON.stringify(bikePhoto)})` } : undefined}
+          >
+            <label
+              className="garage-upload"
+              aria-busy={bikeUploading}
+              title={bikeUploading ? 'Uploading…' : bikePhoto ? 'Change bike photo' : 'Add bike photo'}
+            >
+              {bikeUploading ? <LoaderCircle className="spin" aria-hidden="true" /> : <Camera aria-hidden="true" />}
+              <input
+                className="visually-hidden"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label={bikePhoto ? 'Change bike photo' : 'Add bike photo'}
+                onChange={onBikeChange}
+                disabled={bikeUploading}
+              />
+            </label>
+            {bikeStatus && bikeStatus.text !== 'Uploading…' && (
+              <p className={'garage-status' + (bikeStatus.type ? ' ' + bikeStatus.type : '')} role="status">{bikeStatus.text}</p>
+            )}
             <p className="eyebrow">YOUR MACHINE</p>
             <h3>{field('bike_name') || 'Add your bike'}</h3>
             <p className="garage-cc">{profile.bike_cc || '—'}<span>CC</span></p>
@@ -289,27 +407,54 @@ export default function ProfileView() {
       <section className="dash-edit">
         <div className="dash-edit-intro">
           <p className="eyebrow"><span className="tiny-line"></span> EDIT PROFILE</p>
-          <h2>YOUR<br /><span>STORY.</span></h2>
-          <p>Tell the pack about your machine, your favourite roads and how you got into riding.</p>
+          <h2>YOUR<br /><span>DETAILS.</span></h2>
+          <p>Keep your rider pass up to date: new bike, new city, new handle. Changes show on your pass as soon as you save.</p>
         </div>
-        <form id="profileForm" onSubmit={onSubmit}>
-          <label>
-            Rider bio
-            <textarea name="bio" id="bio" rows={5} maxLength={500} placeholder="Your machine, your favourite roads, your riding story…" value={bio} onChange={event => setBio(event.target.value)} />
-            <span className="bio-counter" id="bioCounter">{bio.length} / 500</span>
-          </label>
+        <form id="profileForm" onSubmit={onSubmit} noValidate>
+          <div className="profile-form-grid">
+            <label className="wide">Full name<input value={details.full_name} onChange={setDetail('full_name')} autoComplete="name" maxLength={100} required /></label>
+            <label>Username
+              <span className="input-prefix"><span aria-hidden="true">@</span><input value={details.username} onChange={setDetail('username')} autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required /></span>
+            </label>
+            <label>City<input value={details.city} onChange={setDetail('city')} autoComplete="address-level2" maxLength={100} required /></label>
+            <label>Bike name<input value={details.bike_name} onChange={setDetail('bike_name')} placeholder="e.g. Yamaha R15" maxLength={100} required /></label>
+            <label>Engine capacity (CC)<input type="number" inputMode="numeric" min="1" max="10000" step="1" value={details.bike_cc} onChange={setDetail('bike_cc')} required /></label>
+            <div>
+              <DatePicker key={profile.date_of_birth || 'none'} name="date_of_birth" label="Date of birth" defaultValue={details.date_of_birth} max={todayIso()} startYearsAgo={20} onChange={iso => setDetails(d => ({ ...d, date_of_birth: iso }))} />
+            </div>
+            <label className="wide">
+              Rider bio
+              <textarea name="bio" id="bio" rows={5} maxLength={500} placeholder="Your machine, your favourite roads, your riding story…" value={bio} onChange={event => setBio(event.target.value)} />
+              <span className="bio-counter" id="bioCounter">{bio.length} / 500</span>
+            </label>
+          </div>
           <div className="profile-actions">
-            <button className="button red" type="submit" disabled={saving}>{saving ? 'SAVING…' : <>SAVE CHANGES <Plus className="button-icon" aria-hidden="true" /></>}</button>
+            <button className="button red" type="submit" disabled={saving}>{saving ? 'SAVING…' : <>SAVE CHANGES <Check className="button-icon" aria-hidden="true" /></>}</button>
+            {dirty && !saving && <button className="text-link" type="button" onClick={resetDetails}>Discard changes</button>}
           </div>
           <FormMessage id="saveMessage" message={saveMessage} />
           <dl className="account-details">
             <div><dt>Email</dt><dd>{currentUser?.email}</dd></div>
-            <div><dt>Date of birth</dt><dd>{formatDate(profile.date_of_birth) || '—'}</dd></div>
-            <div><dt>Username</dt><dd>@{field('username') || 'rider'}</dd></div>
           </dl>
-          <p className="account-note">Need to change these details? Message PFH on Instagram or WhatsApp.</p>
+          <p className="account-note">Need to change your login email? Message PFH on Instagram or WhatsApp.</p>
         </form>
       </section>
+      {crop && (
+        <ImageCropper
+          file={crop.file}
+          title={crop.kind === 'avatar' ? 'Crop your profile photo' : 'Crop your bike photo'}
+          shape={crop.kind === 'avatar' ? 'circle' : 'rect'}
+          aspect={crop.kind === 'avatar' ? 1 : 2}
+          output={crop.kind === 'avatar' ? { width: 600, height: 600 } : { width: 1600, height: 800 }}
+          onCancel={() => setCrop(null)}
+          onConfirm={file => {
+            const kind = crop.kind;
+            setCrop(null);
+            if (kind === 'avatar') uploadAvatar(file);
+            else uploadBike(file);
+          }}
+        />
+      )}
     </main>
   );
 }

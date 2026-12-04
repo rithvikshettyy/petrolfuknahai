@@ -14,6 +14,15 @@ export default function ResetForm() {
   const { pending, message, setMessage, run } = useSubmit();
   // 'request': ask for a reset email. 'update': signed in from a recovery link, choose a new password.
   const [mode, setMode] = useState('request');
+  const [email, setEmail] = useState('');
+
+  // Signup hands the address over in sessionStorage so it never lands in the URL.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('pfh.reset.email');
+      if (saved) { setEmail(saved); sessionStorage.removeItem('pfh.reset.email'); }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!callback.ready) return;
@@ -50,7 +59,7 @@ export default function ResetForm() {
       </p>
       <form id="resetForm" onSubmit={onSubmit}>
         <label id="resetEmailLabel" hidden={updating}>
-          Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required disabled={updating} />
+          Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required disabled={updating} value={email} onChange={e => setEmail(e.target.value)} />
         </label>
         <div id="resetPasswordField" hidden={!updating}>
           <label htmlFor="password">New password</label>

@@ -1,7 +1,9 @@
 'use client';
-import { Plus } from 'lucide-react';
+import { KeyRound, LogIn, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import DatePicker from './DatePicker';
 import FormMessage from './FormMessage';
 import PasswordInput from './PasswordInput';
 import { PFH } from '@/lib/pfh';
@@ -16,6 +18,11 @@ export default function SignupForm() {
   const callback = useAuthCallback();
   const { pending, message, setMessage, run } = useSubmit();
   const [maxDob, setMaxDob] = useState(undefined);
+  const [sentTo, setSentTo] = useState('');
+
+  function toReset() {
+    try { sessionStorage.setItem('pfh.reset.email', sentTo); } catch {}
+  }
 
   useEffect(() => { setMaxDob(localDate()); }, []);
   useEffect(() => { if (callback.error) setMessage({ text: callback.error, type: 'error' }); }, [callback.error, setMessage]);
@@ -27,6 +34,7 @@ export default function SignupForm() {
     run('CREATING YOUR ACCOUNT…', async () => {
       const metadata = Object.fromEntries(['full_name', 'date_of_birth', 'username', 'bike_name', 'city'].map(key => [key, String(values.get(key)).trim()]));
       metadata.bike_cc = Number(values.get('bike_cc'));
+      if (!metadata.date_of_birth) throw new Error('Please pick your date of birth.');
       if (Object.values(metadata).some(value => value === '') || !Number.isInteger(metadata.bike_cc) || metadata.bike_cc < 1 || metadata.bike_cc > 10000) {
         throw new Error('Please complete your rider details and enter a valid engine capacity.');
       }
@@ -38,6 +46,7 @@ export default function SignupForm() {
       } else {
         setMessage({ text: 'Check your email for the next step. If this address already has an account, log in or reset your password.', type: 'success' });
         form.elements.password.value = '';
+        setSentTo(String(values.get('email')).trim());
       }
     });
   }
@@ -46,7 +55,7 @@ export default function SignupForm() {
     <form id="signupForm" onSubmit={onSubmit}>
       <div className="auth-form-grid">
         <label className="wide">Full name<input name="full_name" autoComplete="name" placeholder="Your full name" required maxLength={100} /></label>
-        <label>Date of birth<input name="date_of_birth" type="date" autoComplete="bday" required max={maxDob} /></label>
+        <DatePicker name="date_of_birth" label="Date of birth" max={maxDob} startYearsAgo={20} placeholder="Pick your birthday" />
         <label>Username<input name="username" autoComplete="username" placeholder="Your rider name" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" title="Use 3–30 letters, numbers or underscores" /></label>
         <label className="wide">Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
         <div className="wide">
@@ -62,6 +71,16 @@ export default function SignupForm() {
       </button>
       <p className="required-note">You may need to confirm your email before logging in.</p>
       <FormMessage id="authMessage" message={message} />
+      {sentTo && (
+        <div className="signup-next">
+          <Link className="button outline" href="/reset/" onClick={toReset}>
+            RESET PASSWORD <KeyRound className="button-icon" aria-hidden="true" />
+          </Link>
+          <Link className="button outline" href="/login/">
+            LOG IN <LogIn className="button-icon" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
