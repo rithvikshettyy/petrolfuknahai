@@ -9,6 +9,7 @@ const SORTS = {
   newest: { label: 'Newest riders', fn: (a, b) => new Date(b.joined_at) - new Date(a.joined_at) },
   name: { label: 'Name A–Z', fn: (a, b) => (a.full_name || a.username).localeCompare(b.full_name || b.username) },
   cc: { label: 'Biggest engine', fn: (a, b) => (b.bike_cc || 0) - (a.bike_cc || 0) },
+  followers: { label: 'Most followed', fn: (a, b) => (Number(b.followers) || 0) - (Number(a.followers) || 0), needsFollows: true },
 };
 
 export function RiderAvatar({ rider, className = '' }) {
@@ -40,6 +41,9 @@ function RiderCard({ rider, isMe }) {
           <ul className="rider-card-facts">
             {rider.bike_name && <li><Bike aria-hidden="true" /> {rider.bike_name}{rider.bike_cc ? ` · ${rider.bike_cc}cc` : ''}</li>}
             {rider.city && <li><MapPin aria-hidden="true" /> {rider.city}</li>}
+            {rider.followers !== undefined && (
+              <li><Users aria-hidden="true" /> {Number(rider.followers) || 0} {Number(rider.followers) === 1 ? 'follower' : 'followers'}</li>
+            )}
           </ul>
           <span className="rider-card-foot">
             <span>Since {joinedLabel(rider.joined_at)}</span>
@@ -148,7 +152,7 @@ export default function CommunityView() {
             <label className="community-select">
               <span className="visually-hidden">Sort by</span>
               <select value={sort} onChange={e => setSort(e.target.value)}>
-                {Object.entries(SORTS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+                {Object.entries(SORTS).filter(([, opt]) => hasFollows || !opt.needsFollows).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
           </div>
