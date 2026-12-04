@@ -14,7 +14,7 @@ const ROOT = 'html[data-theme=light]';
 const PHOTO_SCOPES = [
   /\.hero(?![\w-])/, /\.hero-/, /\.community-image/, /\.ride-photo/, /\.auth-art/, /\.crew-hero/, /\.crew-photo/,
   /\.has-photo/, /\.ride-card-poster/, /\.rider-card-cover/, /\.rider-card-you/, /\.cropper/, /\.dash-hero/,
-  /\.gallery/, /\.insta/, /\.rides-banner/, /\.ride-card-banner img/, /\.pass-foot/, /\.button\.red/,
+  /\.gallery/,/\.rides-banner/, /\.ride-card-banner img/, /\.pass-foot/, /\.button\.red/,
   /\.red(?![\w-])/, /\[aria-pressed=true\]/, /\.theme-swatch/, /\.follow-row-button(?!\.on)/, /\.followers-overlay/, /\.notify-badge/, /\.notify-follow(?!\.on)/,
 ];
 
@@ -60,7 +60,8 @@ function mapColor(token, kind) {
   if (neutral) {
     // Dark surfaces become light paper; light text becomes ink. Keep the faint warm/green tint.
     // Page background → soft grey paper; raised dark surfaces → white cards; borders keep visible contrast.
-    const nl = l >= 0.35 || kind === 'text' ? 0.05 + (1 - l) * 0.75
+    // Text never lighter than 0.48, so dim dark-mode captions stay readable (about 4:1) on light paper.
+    const nl = l >= 0.35 || kind === 'text' ? Math.min(0.05 + (1 - l) * 0.75, kind === 'text' ? 0.48 : 1)
       : kind === 'border' ? 1 - l * 0.75
       : l < 0.09 ? 0.955
       : 1 - (l - 0.09) * 0.45;
