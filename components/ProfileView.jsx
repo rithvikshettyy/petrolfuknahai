@@ -3,6 +3,8 @@ import { ArrowRight, ArrowUpRight, Camera, Check, LoaderCircle } from 'lucide-re
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import CityInput from './CityInput';
+import { normalizeCity } from '@/lib/cities';
 import DatePicker from './DatePicker';
 import FormMessage from './FormMessage';
 import ImageCropper from './ImageCropper';
@@ -243,7 +245,7 @@ export default function ProfileView() {
       : clean.date_of_birth > todayIso() ? 'Your date of birth must be in the past.'
       : null;
     if (problem) { setSaveMessage({ text: problem, type: 'error' }); return; }
-    const detailUpdates = { ...clean, bike_cc: Number(clean.bike_cc) };
+    const detailUpdates = { ...clean, city: normalizeCity(clean.city), bike_cc: Number(clean.bike_cc) };
     if (isPreview()) {
       setProfile(value => ({ ...value, ...detailUpdates, bio: bio.trim(), hide_from_community: hidden }));
       setSaveMessage({ text: 'Preview mode: nothing was saved.', type: 'success' });
@@ -300,7 +302,7 @@ export default function ProfileView() {
           <h1>WELCOME BACK,<br /><span>{firstName}.</span></h1>
           <p className="dash-meta">
             <span>@{field('username') || 'rider'}</span>
-            {field('city') && <span>{field('city')}</span>}
+            {field('city') && <span>{normalizeCity(field('city'))}</span>}
             {memberSince && <span>Riding with PFH since {memberSince}</span>}
           </p>
         </div>
@@ -339,7 +341,7 @@ export default function ProfileView() {
           <dl className="pass-details">
             <div><dt>Machine</dt><dd>{field('bike_name') || '—'}</dd></div>
             <div><dt>Engine</dt><dd>{profile.bike_cc ? `${profile.bike_cc} CC` : '—'}</dd></div>
-            <div><dt>Home city</dt><dd>{field('city') || '—'}</dd></div>
+            <div><dt>Home city</dt><dd>{normalizeCity(field('city')) || '—'}</dd></div>
             <div><dt>Member since</dt><dd>{memberSince || '—'}</dd></div>
           </dl>
           <footer className="pass-foot">RIDE SAFE. RIDE TOGETHER.</footer>
@@ -419,7 +421,7 @@ export default function ProfileView() {
             <label>Username
               <span className="input-prefix"><span aria-hidden="true">@</span><input value={details.username} onChange={setDetail('username')} autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required /></span>
             </label>
-            <label>City<input value={details.city} onChange={setDetail('city')} autoComplete="address-level2" maxLength={100} required /></label>
+            <CityInput value={details.city} onChange={city => setDetails(d => ({ ...d, city }))} />
             <label>Bike name<input value={details.bike_name} onChange={setDetail('bike_name')} placeholder="e.g. Yamaha R15" maxLength={100} required /></label>
             <label>Engine capacity (CC)<input type="number" inputMode="numeric" min="1" max="10000" step="1" value={details.bike_cc} onChange={setDetail('bike_cc')} required /></label>
             <div>

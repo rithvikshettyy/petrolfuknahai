@@ -3,6 +3,8 @@ import { KeyRound, LogIn, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import CityInput from './CityInput';
+import { normalizeCity } from '@/lib/cities';
 import DatePicker from './DatePicker';
 import FormMessage from './FormMessage';
 import PasswordInput from './PasswordInput';
@@ -33,6 +35,7 @@ export default function SignupForm() {
     const values = new FormData(form);
     run('CREATING YOUR ACCOUNT…', async () => {
       const metadata = Object.fromEntries(['full_name', 'date_of_birth', 'username', 'bike_name', 'city'].map(key => [key, String(values.get(key)).trim()]));
+      metadata.city = normalizeCity(metadata.city);
       metadata.bike_cc = Number(values.get('bike_cc'));
       if (!metadata.date_of_birth) throw new Error('Please pick your date of birth.');
       if (Object.values(metadata).some(value => value === '') || !Number.isInteger(metadata.bike_cc) || metadata.bike_cc < 1 || metadata.bike_cc > 10000) {
@@ -64,7 +67,7 @@ export default function SignupForm() {
         </div>
         <label>Bike name<input name="bike_name" placeholder="e.g. Yamaha R15" required maxLength={100} /></label>
         <label>Engine capacity (CC)<input name="bike_cc" type="number" min="1" max="10000" step="1" placeholder="e.g. 155" required /></label>
-        <label className="wide">City<input name="city" autoComplete="address-level2" placeholder="Where do you ride from?" required maxLength={100} /></label>
+        <CityInput className="wide" name="city" placeholder="Where do you ride from?" />
       </div>
       <button className="button red" type="submit" disabled={Boolean(pending)}>
         {pending || <>CREATE ACCOUNT <Plus className="button-icon" aria-hidden="true" /></>}
