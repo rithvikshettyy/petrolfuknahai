@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CityInput from './CityInput';
 import { normalizeCity } from '@/lib/cities';
+import { isUsernameAvailable, looksLikeTaken, TAKEN_MESSAGE } from '@/lib/usernames';
 import DatePicker from './DatePicker';
 import FormMessage from './FormMessage';
 import PasswordInput from './PasswordInput';
@@ -42,7 +43,14 @@ export default function SignupForm() {
         throw new Error('Please complete your rider details and enter a valid engine capacity.');
       }
       if (metadata.date_of_birth > localDate()) throw new Error('Please enter a date of birth in the past.');
-      const result = await PFH.signup(String(values.get('email')).trim(), String(values.get('password')), metadata);
+      if (!(await isUsernameAvailable(metadata.username))) throw new Error(TAKEN_MESSAGE);
+      let result;
+      try {
+        result = await PFH.signup(String(values.get('email')).trim(), String(values.get('password')), metadata);
+      } catch (error) {
+        // The database refuses duplicate usernames (supabase-usernames.sql), e.g. if two riders race for one.
+        throw looksLikeTaken(error) ? new Error(TAKEN_MESSAGE) : error;
+      }
       if (result?.access_token) {
         setMessage({ text: 'Welcome to PFH! Opening your profile…', type: 'success' });
         router.push('/profile/');

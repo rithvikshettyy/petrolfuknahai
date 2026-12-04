@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CityInput from './CityInput';
 import { normalizeCity } from '@/lib/cities';
+import { isUsernameAvailable, looksLikeTaken, TAKEN_MESSAGE } from '@/lib/usernames';
 import DatePicker from './DatePicker';
 import FormMessage from './FormMessage';
 import ImageCropper from './ImageCropper';
@@ -251,16 +252,18 @@ export default function ProfileView() {
       setSaveMessage({ text: 'Preview mode: nothing was saved.', type: 'success' });
       return;
     }
+    const usernameChanged = clean.username.toLowerCase() !== (profile.username || '').toLowerCase();
     setSaving(true);
     setSaveMessage({ text: 'Saving your rider profile…' });
     try {
       const token = await PFH.accessToken();
       if (!token) throw new Error('Your session has expired. Please log in again.');
+      if (usernameChanged && !(await isUsernameAvailable(clean.username))) throw Object.assign(new Error(TAKEN_MESSAGE), { code: '23505' });
       await persist({ ...detailUpdates, bio: bio.trim(), hide_from_community: hidden }, token);
       setSaveMessage({ text: 'Your rider profile has been saved!', type: 'success' });
     } catch (error) {
       // If an upload succeeded but saving failed, the object is retained for retry/administrator cleanup.
-      const taken = error.code === '23505' || /duplicate key|already exists/i.test(error.message);
+      const taken = usernameChanged && looksLikeTaken(error);
       setSaveMessage({ text: taken ? 'That username is already taken. Try another one.' : 'Could not save your profile: ' + error.message, type: 'error' });
     } finally {
       setSaving(false);
