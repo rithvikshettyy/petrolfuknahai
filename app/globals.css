@@ -557,3 +557,6 @@ input,select{color-scheme:dark}
 .notify-more{display:block;margin-top:6px;padding:10px;border-top:1px solid #2a2b24;font-size:13px;font-weight:600;text-align:center;color:var(--white)}
 .notify-more:hover{color:var(--red)}
 @media(max-width:700px){.notify-button{width:36px;height:36px}.notify-panel{position:fixed;left:12px;right:12px;top:70px;width:auto}}
+
+.header-login{white-space:nowrap}
+@media(max-width:380px){.header-guest{gap:6px}.header-guest .header-login{padding:8px 9px}}
