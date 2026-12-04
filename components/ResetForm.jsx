@@ -27,7 +27,10 @@ export default function ResetForm() {
   useEffect(() => {
     if (!callback.ready) return;
     if (callback.error) { setMessage({ text: callback.error, type: 'error' }); return; }
-    const recovery = callback.type === 'recovery' || new URLSearchParams(location.search).get('recovery') === '1';
+    const params = new URLSearchParams(location.search);
+    // Signed-in riders coming from the account menu can set a new password directly.
+    if (params.get('change') === '1' && PFH.session()?.access_token) { setMode('update'); return; }
+    const recovery = callback.type === 'recovery' || params.get('recovery') === '1';
     if (!recovery) return;
     if (PFH.session()) setMode('update');
     else setMessage({ text: 'This reset session has expired. Please request a new link.', type: 'error' });

@@ -1,10 +1,12 @@
 'use client';
-import { Plus, X } from 'lucide-react';
+import { ImagePlus, LoaderCircle, Plus, RectangleHorizontal, RectangleVertical, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import FormMessage from './FormMessage';
-import { PFH } from '@/lib/pfh';
+import { PFH, PFH_CONFIG } from '@/lib/pfh';
+import DatePicker from './DatePicker';
+import ImageCropper from './ImageCropper';
 
 // Real protection lives in Supabase (supabase-admin.sql). This page only decides what to show.
 
@@ -19,7 +21,14 @@ const TABS = [
   { key: 'draft', label: 'Drafts', match: ride => ride.status === 'draft' },
   { key: 'past', label: 'Past & cancelled', match: ride => ['completed', 'cancelled'].includes(ride.status) || (ride.status === 'upcoming' && isPast(ride)) },
 ];
-const EMPTY = { title: '', date: '', location: '', description: '', registration_url: '', status: 'upcoming' };
+const EMPTY = { title: '', date: '', location: '', description: '', registration_url: '', status: 'upcoming', thumbnail_url: '', thumbnail_orientation: 'horizontal' };
+// Crop shapes and saved sizes for ride thumbnails; the home page cards use the same ratios.
+const ORIENTATIONS = {
+  horizontal: { label: 'Horizontal', aspect: 16 / 9, output: { width: 1600, height: 900 }, Icon: RectangleHorizontal },
+  vertical: { label: 'Vertical', aspect: 4 / 5, output: { width: 1080, height: 1350 }, Icon: RectangleVertical },
+};
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MISSING_COLUMN = /thumbnail_(url|orientation)/;
 
 function isPast(ride) {
   if (!ride.date) return false;
@@ -28,7 +37,7 @@ function isPast(ride) {
   return new Date(ride.date) < today;
 }
 
-// <input type="datetime-local"> works in local time without a zone; the database stores timestamptz.
+// The picker works in local time (YYYY-MM-DDTHH:mm) without a zone; the database stores timestamptz.
 function toLocalInput(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -64,11 +73,16 @@ export default function AdminView() {
   const [preview, setPreview] = useState(false);
   const [rides, setRides] = useState([]);
   const [tab, setTab] = useState('live');
+  const [editorKey, setEditorKey] = useState(0); // remounts the date picker per opened ride
   const [editing, setEditing] = useState(null); // null = closed, {} with id = edit, without id = new
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [formMessage, setFormMessage] = useState(null);
+  // Thumbnail: the original file is kept so switching orientation can re-crop it.
+  const [thumbOriginal, setThumbOriginal] = useState(null);
+  const [cropping, setCropping] = useState(null); // { file, orientation }
+  const [thumbUploading, setThumbUploading] = useState(false);
 
   const loadRides = useCallback(async () => {
     const token = await PFH.accessToken();
@@ -98,12 +112,57 @@ export default function AdminView() {
   }, [router, loadRides]);
 
   function openEditor(ride) {
+    setEditorKey(k => k + 1);
     setEditing(ride || {});
-    setForm(ride ? { ...EMPTY, ...ride, date: toLocalInput(ride.date), description: ride.description || '', location: ride.location || '', registration_url: ride.registration_url || '' } : EMPTY);
+    setForm(ride ? {
+      ...EMPTY, ...ride, date: toLocalInput(ride.date), description: ride.description || '', location: ride.location || '',
+      registration_url: ride.registration_url || '', thumbnail_url: ride.thumbnail_url || '', thumbnail_orientation: ride.thumbnail_orientation || 'horizontal',
+    } : EMPTY);
+    setThumbOriginal(null);
     setFormMessage(null);
   }
 
   const setField = key => event => setForm(value => ({ ...value, [key]: event.target.value }));
+
+  function onThumbChange(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type) || file.size > 20 * 1024 * 1024) {
+      setFormMessage({ text: 'Choose a JPG, PNG or WebP image under 20 MB.', type: 'error' });
+      return;
+    }
+    setThumbOriginal(file);
+    setCropping({ file, orientation: form.thumbnail_orientation });
+  }
+
+  function setOrientation(orientation) {
+    if (orientation === form.thumbnail_orientation) return;
+    setForm(f => ({ ...f, thumbnail_orientation: orientation }));
+    // Re-crop the original for the new shape when we still have it in this session.
+    if (thumbOriginal) setCropping({ file: thumbOriginal, orientation });
+  }
+
+  async function uploadThumb(file) {
+    setCropping(null);
+    setFormMessage(null);
+    if (preview) { setForm(f => ({ ...f, thumbnail_url: URL.createObjectURL(file) })); return; }
+    setThumbUploading(true);
+    try {
+      const token = await PFH.accessToken();
+      if (!token) throw new Error('Your session has expired. Please log in again.');
+      const path = crypto.randomUUID() + '.' + (file.type === 'image/webp' ? 'webp' : 'jpg');
+      await PFH.request('/storage/v1/object/ride-thumbnails/' + path, {
+        method: 'POST', token, body: file, headers: { 'Content-Type': file.type, 'x-upsert': 'false' },
+      });
+      setForm(f => ({ ...f, thumbnail_url: PFH_CONFIG.url + '/storage/v1/object/public/ride-thumbnails/' + path }));
+    } catch (error) {
+      const noBucket = /bucket not found/i.test(error.message);
+      setFormMessage({ text: noBucket ? 'Thumbnails aren’t set up yet. Run supabase-ride-thumbnails.sql in Supabase first.' : 'Thumbnail upload failed: ' + error.message, type: 'error' });
+    } finally {
+      setThumbUploading(false);
+    }
+  }
 
   // One place for every write, so preview mode and the real database behave the same in the UI.
   async function write(kind, ride, values) {
@@ -131,8 +190,14 @@ export default function AdminView() {
       registration_url: form.registration_url.trim() || null,
       status: form.status,
     };
+    // Only send thumbnail columns when they matter, so saving still works before the thumbnail SQL is run.
+    if (form.thumbnail_url || 'thumbnail_url' in editing) {
+      values.thumbnail_url = form.thumbnail_url || null;
+      values.thumbnail_orientation = form.thumbnail_orientation;
+    }
     if (!values.title) { setFormMessage({ text: 'Give the ride a title.', type: 'error' }); return; }
     if (!validUrl(values.registration_url)) { setFormMessage({ text: 'The registration link must start with https://', type: 'error' }); return; }
+    if (thumbUploading) { setFormMessage({ text: 'Wait for the thumbnail to finish uploading.', type: 'error' }); return; }
     setBusy(true);
     try {
       const saved = await write(editing.id ? 'update' : 'insert', editing, values);
@@ -140,7 +205,8 @@ export default function AdminView() {
       setEditing(null);
       setMessage({ text: `“${saved.title}” ${editing.id ? 'updated' : 'created'}${preview ? ' (preview only)' : ''}.`, type: 'success' });
     } catch (error) {
-      setFormMessage({ text: error.message, type: 'error' });
+      const text = MISSING_COLUMN.test(error.message) ? 'Thumbnails aren’t set up yet. Run supabase-ride-thumbnails.sql in Supabase first.' : error.message;
+      setFormMessage({ text, type: 'error' });
     } finally {
       setBusy(false);
     }
@@ -273,7 +339,58 @@ export default function AdminView() {
             </div>
             <form onSubmit={onSave}>
               <label>Title<input value={form.title} onChange={setField('title')} placeholder="Sunrise run to Lonavala" maxLength={120} required /></label>
-              <label>Date &amp; meetup time<input type="datetime-local" value={form.date} onChange={setField('date')} /></label>
+              <DatePicker
+                key={editorKey}
+                label="Date & meetup time"
+                withTime
+                defaultValue={form.date}
+                minYear={new Date().getFullYear() - 1}
+                yearsAhead={3}
+                placeholder="Pick a date and time"
+                onChange={value => setForm(f => ({ ...f, date: value }))}
+              />
+              <fieldset className="admin-thumb">
+                <legend>Thumbnail <em>(optional)</em></legend>
+                <div className="admin-thumb-orient" role="radiogroup" aria-label="Thumbnail orientation">
+                  {Object.entries(ORIENTATIONS).map(([key, { label, Icon }]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={form.thumbnail_orientation === key}
+                      onClick={() => setOrientation(key)}
+                      disabled={thumbUploading}
+                    >
+                      <Icon aria-hidden="true" /> {label}
+                    </button>
+                  ))}
+                </div>
+                <div className={'admin-thumb-frame ' + form.thumbnail_orientation} style={{ aspectRatio: String(ORIENTATIONS[form.thumbnail_orientation].aspect) }}>
+                  {form.thumbnail_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- storage or local blob URL
+                    <img src={form.thumbnail_url} alt="Ride thumbnail" />
+                  ) : (
+                    <label className="admin-thumb-empty">
+                      <ImagePlus aria-hidden="true" />
+                      <span>Add thumbnail</span>
+                      <small>{form.thumbnail_orientation === 'vertical' ? '4:5 poster, shown full-bleed on the ride card' : '16:9 banner, shown above the ride details'}</small>
+                      <input className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={onThumbChange} disabled={thumbUploading} />
+                    </label>
+                  )}
+                  {thumbUploading && <span className="admin-thumb-busy"><LoaderCircle className="spin" aria-hidden="true" /> Uploading…</span>}
+                </div>
+                {form.thumbnail_url && !thumbUploading && (
+                  <div className="admin-thumb-actions">
+                    <label className="admin-thumb-replace">
+                      <ImagePlus aria-hidden="true" /> Replace
+                      <input className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={onThumbChange} />
+                    </label>
+                    <button type="button" className="danger" onClick={() => { setForm(f => ({ ...f, thumbnail_url: '' })); setThumbOriginal(null); }}>
+                      <Trash2 aria-hidden="true" /> Remove
+                    </button>
+                  </div>
+                )}
+              </fieldset>
               <label>Meeting point<input value={form.location} onChange={setField('location')} placeholder="Sion Circle, 5:30 AM" maxLength={160} /></label>
               <label>Details<textarea rows={4} value={form.description} onChange={setField('description')} placeholder="Route, pace, stops, what to bring…" maxLength={1000} /></label>
               <label>Registration link <em>(optional)</em><input type="url" value={form.registration_url} onChange={setField('registration_url')} placeholder="https://…" /></label>
@@ -297,6 +414,16 @@ export default function AdminView() {
           </aside>
         )}
       </div>
+      {cropping && (
+        <ImageCropper
+          file={cropping.file}
+          title={`Crop ${ORIENTATIONS[cropping.orientation].label.toLowerCase()} thumbnail`}
+          aspect={ORIENTATIONS[cropping.orientation].aspect}
+          output={ORIENTATIONS[cropping.orientation].output}
+          onCancel={() => setCropping(null)}
+          onConfirm={uploadThumb}
+        />
+      )}
     </main>
   );
 }

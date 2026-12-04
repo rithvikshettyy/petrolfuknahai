@@ -97,6 +97,7 @@ export default function Home() {
             </div>
             <a className="button red" href={WHATSAPP_URL} {...external}>JOIN PFH COMMUNITY <Plus className="button-icon" aria-hidden="true" /></a>
             <p className="external-note">Join our community on WhatsApp</p>
+            <Link className="text-link community-meet" href="/community/">Meet the riders on PFH</Link>
           </div>
         </section>
 

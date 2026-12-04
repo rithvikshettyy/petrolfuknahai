@@ -1,22 +1,18 @@
 'use client';
 import { Menu, User, X } from 'lucide-react';
+import UserMenu from './UserMenu';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Brand from './Brand';
-import { PFH } from '@/lib/pfh';
 
 const SECTIONS = [
   ['home', 'Home'],
   ['events', 'Rides'],
-  ['community', 'Community'],
 ];
 
 export default function HomeHeader() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState('home');
-  const [loggedIn, setLoggedIn] = useState(false);
-
-  useEffect(() => { setLoggedIn(Boolean(PFH.session()?.access_token)); }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -58,12 +54,14 @@ export default function HomeHeader() {
             {label}
           </a>
         ))}
+        <Link href="/community/" onClick={() => setOpen(false)}>Community</Link>
         <Link href="/crew/" onClick={() => setOpen(false)}>Crew</Link>
       </nav>
-      <Link className="header-login" href={loggedIn ? '/profile/' : '/login/'}>
-        {loggedIn ? 'My profile ' : 'Rider login '}
-        <User aria-hidden="true" />
-      </Link>
+      <UserMenu>
+        <Link className="header-login" href="/login/">
+          Rider login <User aria-hidden="true" />
+        </Link>
+      </UserMenu>
     </header>
   );
 }

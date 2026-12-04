@@ -14,6 +14,15 @@ export function registrationUrl(value) {
   return null;
 }
 
+// Only https storage images (or local previews) are shown as ride thumbnails.
+export function thumbnailUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || url.protocol === 'blob:') return url.href;
+  } catch { /* No thumbnail. */ }
+  return null;
+}
+
 export function upcomingRides(rides, now = new Date()) {
   const today = new Date(now).setHours(0, 0, 0, 0);
   return rides
@@ -54,8 +63,15 @@ export default function Rides() {
             {rides.map((ride, index) => {
               const date = rideDate(ride);
               const registration = registrationUrl(ride.registration_url);
+              const thumb = thumbnailUrl(ride.thumbnail_url);
+              const vertical = thumb && ride.thumbnail_orientation === 'vertical';
+              const cls = 'ride-card' + (thumb ? (vertical ? ' ride-card-poster' : ' ride-card-banner') : '');
               return (
-                <article className="ride-card" key={ride.id ?? index}>
+                <article className={cls} key={ride.id ?? index} style={vertical ? { '--ride-thumb': `url(${JSON.stringify(thumb)})` } : undefined}>
+                  {thumb && !vertical && (
+                    // eslint-disable-next-line @next/next/no-img-element -- remote storage image in a static export
+                    <img className="ride-card-thumb" src={thumb} alt="" loading="lazy" />
+                  )}
                   <span className="outline-label">
                     {date ? new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'DATE TO BE ANNOUNCED'}
                   </span>

@@ -1,5 +1,5 @@
 'use client';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -8,18 +8,32 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const pad = n => String(n).padStart(2, '0');
 const toIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromIso = iso => {
-  const [y, m, d] = (iso || '').split('-').map(Number);
+  const [y, m, d] = (iso || '').slice(0, 10).split('-').map(Number);
   return y && m && d ? new Date(y, m - 1, d) : null;
 };
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const parseTime = iso => {
+  const match = /T(\d{2}):(\d{2})/.exec(iso || '');
+  return match ? { h: +match[1], m: +match[2] } : null;
+};
+const formatTime = ({ h, m }) => `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// Themed replacement for <input type="date">. Submits YYYY-MM-DD through a hidden input named `name`.
+// Themed replacement for <input type="date"> (and, with `withTime`, <input type="datetime-local">).
+// Values are YYYY-MM-DD, or YYYY-MM-DDTHH:mm with `withTime`; `name` submits it through a hidden input.
 // `max` is a YYYY-MM-DD string; later days are disabled. `startYearsAgo` sets where an empty picker opens.
-export default function DatePicker({ name, label, defaultValue, onChange, max, minYear = 1930, startYearsAgo = 0, placeholder = 'Select a date' }) {
+// `yearsAhead` extends the year list past today (for scheduling future dates).
+export default function DatePicker({
+  name, label, defaultValue, onChange, max, minYear = 1930, startYearsAgo = 0, yearsAhead = 0,
+  withTime = false, defaultTime = { h: 6, m: 0 }, placeholder = 'Select a date',
+}) {
   const id = useId();
   const [value, setValueState] = useState(() => fromIso(defaultValue));
-  const setValue = d => { setValueState(d); onChange?.(d ? toIso(d) : ''); };
+  const [time, setTimeState] = useState(() => parseTime(defaultValue) || defaultTime);
+  const serialize = (d, t) => (d ? toIso(d) + (withTime ? `T${pad(t.h)}:${pad(t.m)}` : '') : '');
+  const setValue = d => { setValueState(d); onChange?.(serialize(d, time)); };
+  const setTime = t => { setTimeState(t); if (value) onChange?.(serialize(value, t)); };
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => new Date());
   const [focus, setFocus] = useState(null);
@@ -29,7 +43,7 @@ export default function DatePicker({ name, label, defaultValue, onChange, max, m
 
   const maxDate = fromIso(max);
   const today = new Date();
-  const maxYear = (maxDate || today).getFullYear();
+  const maxYear = (maxDate || today).getFullYear() + yearsAhead;
   const disabled = d => (maxDate && d > maxDate) || d.getFullYear() < minYear;
 
   function openPicker() {
@@ -48,7 +62,7 @@ export default function DatePicker({ name, label, defaultValue, onChange, max, m
   function pick(d) {
     if (disabled(d)) return;
     setValue(d);
-    close();
+    if (!withTime) close();
   }
 
   function moveFocus(d) {
@@ -91,7 +105,7 @@ export default function DatePicker({ name, label, defaultValue, onChange, max, m
   return (
     <div className="datepicker" ref={rootRef}>
       <span className="datepicker-label" id={id + '-label'}>{label}</span>
-      <input type="hidden" name={name} value={value ? toIso(value) : ''} />
+      {name && <input type="hidden" name={name} value={serialize(value, time)} />}
       <button
         type="button"
         ref={triggerRef}
@@ -102,9 +116,11 @@ export default function DatePicker({ name, label, defaultValue, onChange, max, m
         onClick={() => (open ? close() : openPicker())}
       >
         <span id={id + '-value'}>
-          {value ? `${value.getDate()} ${MONTHS[value.getMonth()]} ${value.getFullYear()}` : placeholder}
+          {value
+            ? (withTime ? `${DAY_NAMES[value.getDay()]}, ` : '') + `${value.getDate()} ${MONTHS[value.getMonth()]} ${value.getFullYear()}` + (withTime ? ` · ${formatTime(time)}` : '')
+            : placeholder}
         </span>
-        <CalendarDays aria-hidden="true" />
+        {withTime ? <CalendarClock aria-hidden="true" /> : <CalendarDays aria-hidden="true" />}
       </button>
 
       {open && (
@@ -154,6 +170,29 @@ export default function DatePicker({ name, label, defaultValue, onChange, max, m
               );
             })}
           </div>
+
+          {withTime && (
+            <div className="datepicker-time" role="group" aria-label="Time">
+              <span className="datepicker-time-label">Time</span>
+              <select aria-label="Hour" value={time.h % 12 || 12} onChange={e => { const h12 = Number(e.target.value) % 12; setTime({ ...time, h: time.h >= 12 ? h12 + 12 : h12 }); }}>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map(h => <option key={h} value={h}>{h}</option>)}
+              </select>
+              <span aria-hidden="true">:</span>
+              <select aria-label="Minutes" value={time.m} onChange={e => setTime({ ...time, m: Number(e.target.value) })}>
+                {[...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), time.m])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{pad(m)}</option>)}
+              </select>
+              <div className="datepicker-ampm">
+                {['AM', 'PM'].map(p => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={(time.h < 12) === (p === 'AM')}
+                    onClick={() => setTime({ ...time, h: (time.h % 12) + (p === 'PM' ? 12 : 0) })}
+                  >{p}</button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="datepicker-foot">
             <button type="button" onClick={() => { setValue(null); close(); }}>Clear</button>

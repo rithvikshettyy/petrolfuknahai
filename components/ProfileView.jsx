@@ -45,6 +45,7 @@ export default function ProfileView() {
   const [profile, setProfile] = useState(null);
   const [databaseProfile, setDatabaseProfile] = useState(false);
   const [bio, setBio] = useState('');
+  const [hidden, setHidden] = useState(false);
   const [details, setDetails] = useState(detailsFrom(null));
   const [dbColumns, setDbColumns] = useState([]);
   const [avatarStatus, setAvatarStatus] = useState(null);
@@ -107,6 +108,7 @@ export default function ProfileView() {
         setProfile(loaded);
         setDatabaseProfile(fromDatabase);
         setBio(loaded.bio || '');
+        setHidden(loaded.hide_from_community === true);
         setDetails(detailsFrom(loaded));
         setMessage(null);
         PFH.accessToken()
@@ -187,6 +189,7 @@ export default function ProfileView() {
     const merged = { ...(currentUser.user_metadata || {}), ...updates };
     await PFH.updateMetadata(merged);
     setCurrentUser(user => ({ ...user, user_metadata: merged }));
+    window.dispatchEvent(new CustomEvent('pfh:profile', { detail: updates }));
     setProfile(value => ({ ...value, ...updates }));
   }
 
@@ -242,7 +245,7 @@ export default function ProfileView() {
     if (problem) { setSaveMessage({ text: problem, type: 'error' }); return; }
     const detailUpdates = { ...clean, bike_cc: Number(clean.bike_cc) };
     if (isPreview()) {
-      setProfile(value => ({ ...value, ...detailUpdates, bio: bio.trim() }));
+      setProfile(value => ({ ...value, ...detailUpdates, bio: bio.trim(), hide_from_community: hidden }));
       setSaveMessage({ text: 'Preview mode: nothing was saved.', type: 'success' });
       return;
     }
@@ -251,7 +254,7 @@ export default function ProfileView() {
     try {
       const token = await PFH.accessToken();
       if (!token) throw new Error('Your session has expired. Please log in again.');
-      await persist({ ...detailUpdates, bio: bio.trim() }, token);
+      await persist({ ...detailUpdates, bio: bio.trim(), hide_from_community: hidden }, token);
       setSaveMessage({ text: 'Your rider profile has been saved!', type: 'success' });
     } catch (error) {
       // If an upload succeeded but saving failed, the object is retained for retry/administrator cleanup.
@@ -264,8 +267,8 @@ export default function ProfileView() {
 
   const setDetail = key => event => setDetails(d => ({ ...d, [key]: event.target.value }));
   const saved = detailsFrom(profile);
-  const dirty = Boolean(profile) && (DETAIL_KEYS.some(key => details[key].trim() !== saved[key]) || bio.trim() !== (profile.bio || ''));
-  function resetDetails() { setDetails(saved); setBio(profile.bio || ''); setSaveMessage(null); }
+  const dirty = Boolean(profile) && (DETAIL_KEYS.some(key => details[key].trim() !== saved[key]) || bio.trim() !== (profile.bio || '') || hidden !== (profile.hide_from_community === true));
+  function resetDetails() { setDetails(saved); setBio(profile.bio || ''); setHidden(profile.hide_from_community === true); setSaveMessage(null); }
   const picture = previewUrl || (avatarFailed ? DEFAULT_AVATAR : safeImage(profile?.avatar_url));
   const field = key => profile?.[key] || '';
   const avatarUploading = avatarStatus?.text === 'Uploading…';
@@ -404,7 +407,7 @@ export default function ProfileView() {
         </div>
       </div>
 
-      <section className="dash-edit">
+      <section className="dash-edit" id="edit">
         <div className="dash-edit-intro">
           <p className="eyebrow"><span className="tiny-line"></span> EDIT PROFILE</p>
           <h2>YOUR<br /><span>DETAILS.</span></h2>
@@ -428,6 +431,13 @@ export default function ProfileView() {
               <span className="bio-counter" id="bioCounter">{bio.length} / 500</span>
             </label>
           </div>
+          <label className="community-toggle">
+            <input type="checkbox" checked={!hidden} onChange={e => setHidden(!e.target.checked)} />
+            <span>
+              <strong>Show me in the PFH community</strong>
+              <small>Other signed-in riders can see your name, username, city, bike, bio and photos. Never your email or date of birth.</small>
+            </span>
+          </label>
           <div className="profile-actions">
             <button className="button red" type="submit" disabled={saving}>{saving ? 'SAVING…' : <>SAVE CHANGES <Check className="button-icon" aria-hidden="true" /></>}</button>
             {dirty && !saving && <button className="text-link" type="button" onClick={resetDetails}>Discard changes</button>}
