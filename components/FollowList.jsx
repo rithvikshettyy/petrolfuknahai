@@ -36,13 +36,29 @@ function RiderRow({ rider, showFollowBack, onToggle, busy }) {
 }
 
 // Dashboard section: the rider's followers and the riders they follow.
-export default function FollowList() {
+export default function FollowList({ onCounts }) {
   // state: 'loading' | 'ready' | 'hidden' (follows not set up / signed out) | 'error'
   const [state, setState] = useState('loading');
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('followers');
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
+
+  // Totals for the rider pass (hidden riders included).
+  useEffect(() => {
+    if (data) onCounts?.({ followers: data.followers.length + data.hiddenFollowers, following: data.following.length + data.hiddenFollowing });
+  }, [data, onCounts]);
+
+  // The pass links to #pack-followers / #pack-following: open the matching tab.
+  useEffect(() => {
+    const fromHash = () => {
+      if (location.hash === '#pack-followers') setTab('followers');
+      if (location.hash === '#pack-following') setTab('following');
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +97,9 @@ export default function FollowList() {
   const hidden = data ? (tab === 'followers' ? data.hiddenFollowers : data.hiddenFollowing) : 0;
 
   return (
-    <section className="dash-follows" aria-labelledby="dash-follows-title">
+    <section className="dash-follows" id="pack" aria-labelledby="dash-follows-title">
+      <span id="pack-followers" className="pack-anchor" aria-hidden="true" />
+      <span id="pack-following" className="pack-anchor" aria-hidden="true" />
       <div className="dash-follows-head">
         <div>
           <p className="eyebrow"><span className="tiny-line"></span> YOUR PACK</p>

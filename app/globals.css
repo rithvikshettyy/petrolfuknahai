@@ -502,3 +502,10 @@ input,select{color-scheme:dark}
 .follow-empty svg{width:24px;height:24px;color:var(--red)}
 .follow-hidden{margin-top:12px;font-size:13px;color:#8a8c80}
 @media(max-width:700px){.dash-follows{padding:26px 20px}.follow-list{grid-template-columns:1fr}.follow-row-button span{display:none}}
+
+/* Follower counts on the dashboard rider pass */
+.pass-follow-counts{position:relative;justify-content:center;margin-top:12px}
+.pass-follow-counts a{color:inherit;transition:color .2s}
+.pass-follow-counts a:hover{color:var(--red)}
+.pack-anchor{position:absolute;top:-100px}
+.dash-follows{position:relative}

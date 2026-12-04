@@ -50,6 +50,7 @@ export default function ProfileView() {
   const [databaseProfile, setDatabaseProfile] = useState(false);
   const [bio, setBio] = useState('');
   const [hidden, setHidden] = useState(false);
+  const [followCounts, setFollowCounts] = useState(null); // { followers, following } from FollowList
   const [details, setDetails] = useState(detailsFrom(null));
   const [dbColumns, setDbColumns] = useState([]);
   const [avatarStatus, setAvatarStatus] = useState(null);
@@ -342,6 +343,12 @@ export default function ProfileView() {
           </div>
           <h2 id="displayName">{field('full_name') || 'PFH RIDER'}</h2>
           <p className="pass-handle" id="displayUsername">@{field('username') || 'rider'}</p>
+          {followCounts && (
+            <p className="rider-follow-counts pass-follow-counts">
+              <a href="#pack-followers"><strong>{followCounts.followers}</strong> {followCounts.followers === 1 ? 'follower' : 'followers'}</a>
+              <a href="#pack-following"><strong>{followCounts.following}</strong> following</a>
+            </p>
+          )}
           <dl className="pass-details">
             <div><dt>Machine</dt><dd>{field('bike_name') || '—'}</dd></div>
             <div><dt>Engine</dt><dd>{profile.bike_cc ? `${profile.bike_cc} CC` : '—'}</dd></div>
@@ -413,7 +420,7 @@ export default function ProfileView() {
         </div>
       </div>
 
-      <FollowList />
+      <FollowList onCounts={setFollowCounts} />
 
       <section className="dash-edit" id="edit">
         <div className="dash-edit-intro">
