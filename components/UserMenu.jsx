@@ -1,9 +1,10 @@
 'use client';
-import { ChevronDown, LayoutDashboard, LogOut, Settings, ShieldCheck, UserPen, Users } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Moon, Settings, ShieldCheck, Sun, UserPen, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PFH } from '@/lib/pfh';
+import { resolveTheme, savedTheme, setTheme } from '@/lib/theme';
 
 const PREVIEW = { full_name: 'Aaditya Naik', username: 'aadida7', avatar_url: '' };
 const isPreview = () => process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).has('preview');
@@ -21,6 +22,7 @@ export default function UserMenu({ children }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [theme, setThemeState] = useState('dark'); // what is showing now: 'dark' | 'light'
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
@@ -44,6 +46,7 @@ export default function UserMenu({ children }) {
 
   useEffect(() => {
     if (!open) return;
+    setThemeState(resolveTheme(savedTheme()));
     menuRef.current?.querySelector('[role=menuitem]')?.focus();
     const onDown = e => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
     const onKey = e => {
@@ -114,6 +117,13 @@ export default function UserMenu({ children }) {
           <Link role="menuitem" href="/community/" onClick={close}><Users aria-hidden="true" /> Community</Link>
           <Link role="menuitem" href="/settings/" onClick={close}><Settings aria-hidden="true" /> Settings</Link>
           {isAdmin && <Link role="menuitem" href="/admin/" onClick={close}><ShieldCheck aria-hidden="true" /> Admin: manage rides</Link>}
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => { const next = theme === 'light' ? 'dark' : 'light'; setTheme(next); setThemeState(next); }}
+          >
+            {theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />} {theme === 'light' ? 'Dark mode' : 'Light mode'}
+          </button>
           <hr />
           <button role="menuitem" type="button" className="user-menu-logout" onClick={logout}><LogOut aria-hidden="true" /> Log out</button>
         </div>

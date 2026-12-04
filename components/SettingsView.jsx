@@ -31,7 +31,9 @@ export default function SettingsView() {
     const media = matchMedia('(prefers-color-scheme: light)');
     const onChange = () => { if (savedTheme() === 'system') applyTheme('system'); };
     media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
+    const onTheme = event => setThemeChoice(event.detail);
+    window.addEventListener('pfh:theme', onTheme);
+    return () => { media.removeEventListener('change', onChange); window.removeEventListener('pfh:theme', onTheme); };
   }, []);
 
   function chooseTheme(next) {
