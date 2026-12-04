@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PFH } from '@/lib/pfh';
+import ThemeToggle from './ThemeToggle';
 import { resolveTheme, savedTheme, setTheme } from '@/lib/theme';
 
 const PREVIEW = { full_name: 'Aaditya Naik', username: 'aadida7', avatar_url: '' };
@@ -15,7 +16,7 @@ function safeAvatar(value) {
 const initialsOf = name => (name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'PFH';
 
 // Header account control: the rider's photo (or initials) opening a small menu.
-// Logged-out visitors see `children` instead (the page's usual header link).
+// Logged-out visitors see a theme toggle and `children` (the page's usual header link).
 export default function UserMenu({ children }) {
   const router = useRouter();
   const [rider, setRider] = useState(null); // null = logged out / unknown
@@ -72,7 +73,14 @@ export default function UserMenu({ children }) {
     router.push('/login/');
   }
 
-  if (!rider) return children;
+  if (!rider) {
+    return (
+      <div className="header-guest">
+        <ThemeToggle />
+        {children}
+      </div>
+    );
+  }
 
   const avatar = !imgFailed && safeAvatar(rider.avatar_url);
   const name = rider.full_name || 'PFH rider';

@@ -455,3 +455,5 @@ html[data-theme=light] .theme-option.light .theme-swatch{background:#f3f3f2;bord
 html[data-theme=light] .theme-option.light .theme-swatch span{background:#dcdcd6}
 html[data-theme=light] .theme-option.system .theme-swatch{background:linear-gradient(135deg,#111110 50%,#f3f3f2 50%)}
 html[data-theme=light] .theme-option.system .theme-swatch span{background:#8a8c8066}
+html[data-theme=light] .theme-toggle{border:1px solid #0d0d0d4d}
+html[data-theme=light] :is(.hero,.crew-hero,.rider-banner,.cropper,.dark-island,.crew-member-photo,.crew-mosaic,.ride-photo,.community-image,.auth-art,.dash-hero,.garage-tile,.garage-tile.has-photo,.ride-card-poster) .theme-toggle,html[data-theme=light] .theme-toggle:is(.hero,.crew-hero,.rider-banner,.cropper,.dark-island,.crew-member-photo,.crew-mosaic,.ride-photo,.community-image,.auth-art,.dash-hero,.garage-tile,.garage-tile.has-photo,.ride-card-poster){border:1px solid #ffffff4d}

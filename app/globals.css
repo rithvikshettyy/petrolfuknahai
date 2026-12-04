@@ -467,3 +467,12 @@ input,select{color-scheme:dark}
 .theme-label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 .theme-label svg{width:16px;height:16px}
 @media(max-width:700px){.theme-options{grid-template-columns:1fr}.theme-option{flex-direction:row;align-items:center}.theme-swatch{width:84px;height:48px;flex:none}}
+
+/* Logged-out header: theme toggle beside the login link */
+.header-guest{display:flex;align-items:center;gap:10px;margin-left:auto}
+.header-guest .header-login{margin-left:0}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:1px solid #ffffff4d;border-radius:var(--r-sm);background:transparent;color:inherit;cursor:pointer}
+.theme-toggle svg{width:18px;height:18px}
+.theme-toggle:hover{border-color:var(--red);color:var(--red)}
+@media(min-width:701px){.site-header>.header-guest{justify-self:end;margin-left:0}}
+@media(max-width:700px){.theme-toggle{width:34px;height:34px}.theme-toggle svg{width:16px;height:16px}}
