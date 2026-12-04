@@ -1,5 +1,5 @@
 'use client';
-import { ArrowRight, Bike, LogIn, MapPin, Search, UserPlus, Users, X } from 'lucide-react';
+import { ArrowRight, Bike, LogIn, MapPin, Search, UserCheck, UserPlus, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Calligraphy from './Calligraphy';
@@ -60,6 +60,7 @@ export default function CommunityView() {
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [sort, setSort] = useState('newest');
+  const [onlyFollowing, setOnlyFollowing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -72,13 +73,18 @@ export default function CommunityView() {
   const cities = useMemo(() => [...new Set(riders.map(r => (r.city || '').trim()).filter(Boolean))].sort(), [riders]);
   const machines = useMemo(() => new Set(riders.map(r => (r.bike_name || '').trim().toLowerCase()).filter(Boolean)).size, [riders]);
 
+  // followed_by_me is missing until supabase-follows.sql has run.
+  const hasFollows = riders.some(r => r.followed_by_me !== undefined);
+  const followingCount = useMemo(() => riders.filter(r => r.followed_by_me).length, [riders]);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return riders
+      .filter(r => !onlyFollowing || r.followed_by_me)
       .filter(r => !city || (r.city || '').trim() === city)
       .filter(r => !q || [r.full_name, r.username, r.bike_name, r.city].some(v => (v || '').toLowerCase().includes(q)))
       .sort(SORTS[sort].fn);
-  }, [riders, query, city, sort]);
+  }, [riders, query, city, sort, onlyFollowing]);
 
   return (
     <main className="community-page">
@@ -115,6 +121,16 @@ export default function CommunityView() {
 
       {state === 'ready' && (
         <>
+          {hasFollows && (
+            <div className="community-tabs" role="group" aria-label="Show riders">
+              <button type="button" aria-pressed={!onlyFollowing} onClick={() => setOnlyFollowing(false)}>
+                All riders <span>{riders.length}</span>
+              </button>
+              <button type="button" aria-pressed={onlyFollowing} onClick={() => setOnlyFollowing(true)}>
+                <UserCheck aria-hidden="true" /> Following <span>{followingCount}</span>
+              </button>
+            </div>
+          )}
           <div className="community-toolbar">
             <label className="community-search">
               <Search aria-hidden="true" />
@@ -137,12 +153,20 @@ export default function CommunityView() {
             </label>
           </div>
           <p className="community-count" aria-live="polite">
-            {shown.length === riders.length ? `${riders.length} riders` : `${shown.length} of ${riders.length} riders`}
+            {onlyFollowing
+              ? `${shown.length} of ${followingCount} riders you follow`
+              : shown.length === riders.length ? `${riders.length} riders` : `${shown.length} of ${riders.length} riders`}
           </p>
           {shown.length ? (
             <ul className="rider-grid">
               {shown.map(rider => <RiderCard key={rider.id} rider={rider} isMe={rider.id === me} />)}
             </ul>
+          ) : onlyFollowing && !followingCount ? (
+            <div className="community-empty">
+              <h2>You’re not following anyone yet.</h2>
+              <p>Open a rider’s profile and hit Follow to keep them here.</p>
+              <button type="button" className="text-link" onClick={() => setOnlyFollowing(false)}>Browse all riders</button>
+            </div>
           ) : (
             <div className="community-empty">
               <h2>No riders match that.</h2>

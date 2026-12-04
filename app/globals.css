@@ -415,3 +415,11 @@ input,select{color-scheme:dark}
 .rider-follow-button.outline:hover{border-color:var(--red);color:var(--red)}
 .rider-follow-button:disabled{opacity:.75;cursor:progress}
 .rider-follow-error{font-size:13px;color:#ff7a70}
+
+/* Community: All riders / Following tabs */
+.community-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r);background:#11130f;margin-bottom:16px}
+.community-tabs button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#a9ab9f;font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:var(--r-sm);cursor:pointer}
+.community-tabs button:hover{color:var(--white)}
+.community-tabs button[aria-pressed=true]{background:var(--red);color:white}
+.community-tabs button svg{width:16px;height:16px}
+.community-tabs button span{font-size:12px;opacity:.75}
