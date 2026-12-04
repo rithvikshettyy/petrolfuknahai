@@ -525,3 +525,35 @@ input,select{color-scheme:dark}
 .followers-body{overflow:auto;min-height:120px}
 .follow-list.single{grid-template-columns:1fr}
 @media(max-width:700px){.followers-overlay{place-items:end stretch;padding:0}.followers-dialog{width:100%;max-height:85vh;border-radius:var(--r) var(--r) 0 0;padding:20px}}
+
+/* Header: notification bell beside the account menu */
+.header-account{display:flex;align-items:center;gap:10px;margin-left:auto}
+.header-account .user-menu{margin-left:0}
+@media(min-width:701px){.site-header>.header-account{justify-self:end;margin-left:0}}
+.notify{position:relative}
+.notify-button{position:relative;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #ffffff33;border-radius:999px;background:transparent;color:inherit;cursor:pointer;transition:border-color .2s}
+.notify-button:hover,.notify-button[aria-expanded=true]{border-color:var(--red)}
+.notify-button svg{width:18px;height:18px}
+.notify-badge{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--red);color:white;font:700 11px/19px var(--body);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.notify-panel{position:absolute;right:-60px;top:calc(100% + 10px);z-index:60;width:min(360px,calc(100vw - 24px));background:#151611;border:1px solid #46483c;border-radius:var(--r);box-shadow:0 22px 50px #000c;padding:8px;animation:datepicker-in .16s ease-out}
+.notify-title{padding:8px 10px 10px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8a8c80;border-bottom:1px solid #2a2b24;margin-bottom:6px}
+.notify-list{list-style:none;margin:0;padding:0;max-height:min(420px,60vh);overflow:auto}
+.notify-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-sm)}
+.notify-item.fresh{background:#e52b2e14}
+.notify-item:hover{background:#22231d}
+.notify-link{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:#d8d8cf}
+.notify-avatar{width:38px;height:38px;font-size:14px;border:1px solid var(--red)}
+.notify-avatar img{width:100%;height:100%;object-fit:cover}
+.notify-text{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px;line-height:1.35}
+.notify-text strong{color:var(--white)}
+.notify-text small{font-size:12px;color:#8a8c80}
+.notify-follow{display:grid;place-items:center;width:34px;height:34px;flex:none;padding:0;border:1px solid var(--red);border-radius:var(--r-sm);background:var(--red);color:white;cursor:pointer}
+.notify-follow.on{background:transparent;border-color:#46483c;color:#a9ab9f}
+.notify-follow svg{width:16px;height:16px}
+.notify-follow:disabled{opacity:.7;cursor:progress}
+.notify-empty{display:flex;align-items:center;gap:8px;padding:14px 10px;font-size:14px;color:#a9ab9f;line-height:1.5}
+.notify-empty svg{width:16px;height:16px}
+.notify-empty.error{color:#ff7a70}
+.notify-more{display:block;margin-top:6px;padding:10px;border-top:1px solid #2a2b24;font-size:13px;font-weight:600;text-align:center;color:var(--white)}
+.notify-more:hover{color:var(--red)}
+@media(max-width:700px){.notify-button{width:36px;height:36px}.notify-panel{position:fixed;left:12px;right:12px;top:70px;width:auto}}

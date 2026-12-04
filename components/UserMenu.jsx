@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PFH } from '@/lib/pfh';
 import ThemeToggle from './ThemeToggle';
+import NotificationBell from './NotificationBell';
 import { resolveTheme, savedTheme, setTheme } from '@/lib/theme';
 
 const PREVIEW = { full_name: 'Aaditya Naik', username: 'aadida7', avatar_url: '' };
@@ -87,6 +88,8 @@ export default function UserMenu({ children }) {
   const close = () => setOpen(false);
 
   return (
+    <div className="header-account">
+    <NotificationBell />
     <div className="user-menu" ref={rootRef}>
       <button
         ref={buttonRef}
@@ -136,6 +139,7 @@ export default function UserMenu({ children }) {
           <button role="menuitem" type="button" className="user-menu-logout" onClick={logout}><LogOut aria-hidden="true" /> Log out</button>
         </div>
       )}
+    </div>
     </div>
   );
 }
