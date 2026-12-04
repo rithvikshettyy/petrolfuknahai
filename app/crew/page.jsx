@@ -24,6 +24,17 @@ const STEPS = [
   { title: 'Ride together', text: 'Lead and sweep riders keep the pack together, with regroup stops along the way.' },
 ];
 
+// Core crew. Add `role`, `bike` or `photo` (a path under /assets) to any entry as they come in.
+const CREW = [
+  { name: 'Aaditya Naik', bike: 'Vstorm 248cc' },
+  { name: 'Saif Shaikh' },
+  { name: 'Chinmay' },
+  { name: 'Abhishek Yadav' },
+  { name: 'Nimish Bandal' },
+];
+
+const initials = name => name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+
 const PHOTOS = [
   { src: '/assets/gallery/img_7050.webp', focus: '25% center', alt: 'Rider showing the PFH back print in a parking garage full of bikes' },
   { src: '/assets/gallery/img_7076.webp', focus: '38% center', alt: 'Rider in a PFH hoodie standing beside her motorcycle' },
@@ -67,6 +78,32 @@ export default function CrewPage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="section crew-core" aria-labelledby="crew-core-title">
+          <div className="section-top">
+            <div>
+              <p className="eyebrow">THE ONES WHO PLAN THE RIDES</p>
+              <h2 id="crew-core-title">CORE<br /><span className="muted">CREW.</span></h2>
+            </div>
+            <p className="section-intro">Routes, meetups and the WhatsApp chaos. If you’ve got a question about a ride, these are your people.</p>
+          </div>
+          <ul className="crew-core-grid">
+            {CREW.map((member, i) => (
+              <li key={member.name} className="crew-member">
+                <div className="crew-member-photo">
+                  {member.photo
+                    // eslint-disable-next-line @next/next/no-img-element -- static export, images are pre-sized WebP
+                    ? <img src={member.photo} alt={member.name} loading="lazy" decoding="async" />
+                    : <span aria-hidden="true">{initials(member.name)}</span>}
+                  <em>{String(i + 1).padStart(2, '0')}</em>
+                </div>
+                <h3>{member.name}</h3>
+                <p className="crew-member-role">{member.role || 'Core crew'}</p>
+                {member.bike && <p className="crew-member-bike">{member.bike}</p>}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="section crew-gallery" aria-labelledby="crew-gallery-title">

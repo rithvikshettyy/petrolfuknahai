@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import FormMessage from './FormMessage';
-import { PFH, PFH_CONFIG } from '@/lib/pfh';
+import Calligraphy from './Calligraphy';
+import { upcomingRides, rideDate, registrationUrl } from './Rides';
+import { PFH, PFH_CONFIG, WHATSAPP_URL, INSTAGRAM_URL } from '@/lib/pfh';
 import { useAuthCallback } from '@/lib/useAuthCallback';
 
 function formatDate(value) {
@@ -14,6 +16,16 @@ function formatDate(value) {
 }
 
 const DEFAULT_AVATAR = '/assets/avatar.svg';
+
+// Dev-only: open /profile/?preview to see the dashboard with a sample rider, no login needed.
+// NODE_ENV is fixed at build time, so this branch is removed from production builds.
+const PREVIEW_USER = {
+  id: '7c1f2a9e-4b3d-4e21-9a5f-0d2c8b7e6a11',
+  email: 'rider@example.com',
+  created_at: '2026-03-14T10:00:00Z',
+  user_metadata: { full_name: 'Aaditya Naik', username: 'aadida7', city: 'Mumbai', bike_name: 'Vstorm', bike_cc: 248, date_of_birth: '2002-05-10', bio: '' },
+};
+const isPreview = () => process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).has('preview');
 const AVATAR_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 function safeImage(value) {
@@ -39,11 +51,30 @@ export default function ProfileView() {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [nextRide, setNextRide] = useState(null);
+  const [rideState, setRideState] = useState('loading');
+  const [isAdmin, setIsAdmin] = useState(false);
   const avatarInput = useRef(null);
+
+  // The rider's next ride, from the same public rides table as the home page.
+  useEffect(() => {
+    let active = true;
+    PFH.request('/rest/v1/rides?select=*&limit=30')
+      .then(data => { if (active) { setNextRide(Array.isArray(data) ? upcomingRides(data)[0] || null : null); setRideState('ready'); } })
+      .catch(() => { if (active) setRideState('unavailable'); });
+    return () => { active = false; };
+  }, []);
 
   // Load the signed-in rider once any email-link callback has been handled.
   useEffect(() => {
     if (!callback.ready) return;
+    if (isPreview()) {
+      setCurrentUser(PREVIEW_USER);
+      setProfile({ ...PREVIEW_USER.user_metadata });
+      setIsAdmin(true);
+      setMessage(null);
+      return;
+    }
     if (callback.error) setMessage({ text: callback.error, type: 'error' });
     let active = true;
     (async () => {
@@ -64,7 +95,11 @@ export default function ProfileView() {
         setProfile(loaded);
         setDatabaseProfile(fromDatabase);
         setBio(loaded.bio || '');
-        setMessage({ text: 'Welcome back. Make yourself at home.', type: 'success' });
+        setMessage(null);
+        PFH.accessToken()
+          .then(token => PFH.request('/rest/v1/rpc/is_admin', { method: 'POST', token, body: {} }))
+          .then(result => { if (active) setIsAdmin(result === true); })
+          .catch(() => { /* No is_admin function yet, or not an admin: hide the admin link. */ });
       } catch (error) {
         if (active) setMessage({ text: error.message + ' Refresh this page to try again.', type: 'error' });
       }
@@ -100,6 +135,11 @@ export default function ProfileView() {
   async function onSubmit(event) {
     event.preventDefault();
     if (saving) return;
+    if (isPreview()) {
+      setProfile(value => ({ ...value, bio: bio.trim(), ...(previewUrl ? { avatar_url: '' } : {}) }));
+      setSaveMessage({ text: 'Preview mode: nothing was saved.', type: 'success' });
+      return;
+    }
     setSaving(true);
     setSaveMessage({ text: 'Saving your rider profile…' });
     try {
@@ -140,50 +180,133 @@ export default function ProfileView() {
 
   const picture = previewUrl || (avatarFailed ? DEFAULT_AVATAR : safeImage(profile?.avatar_url));
   const field = key => profile?.[key] || '';
+  const firstName = (field('full_name').trim().split(/\s+/)[0] || 'rider').toUpperCase();
+  const memberSince = currentUser?.created_at
+    ? new Date(currentUser.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    : '';
+  const riderNumber = currentUser?.id ? 'PFH-' + currentUser.id.replace(/-/g, '').slice(0, 6).toUpperCase() : '';
+  const nextRideDate = nextRide && rideDate(nextRide);
+  const nextRideLink = nextRide && registrationUrl(nextRide.registration_url);
+
+  if (!profile) {
+    return (
+      <main className="dash dash-loading">
+        <FormMessage id="profileMessage" message={message} />
+      </main>
+    );
+  }
 
   return (
-    <main className="profile-main">
-      <div className="profile-heading">
-        <div>
-          <p className="eyebrow">YOUR PLACE IN THE PACK</p>
-          <h1>RIDER PROFILE.</h1>
+    <main className="dash">
+      <section className="dash-hero">
+        <div className="dash-hero-copy">
+          <p className="eyebrow"><span className="tiny-line"></span> RIDER DASHBOARD</p>
+          <h1>WELCOME BACK,<br /><span>{firstName}.</span></h1>
+          <p className="dash-meta">
+            <span>@{field('username') || 'rider'}</span>
+            {field('city') && <span>{field('city')}</span>}
+            {memberSince && <span>Riding with PFH since {memberSince}</span>}
+          </p>
         </div>
-        <button id="logoutButton" className="button outline" type="button" onClick={onLogout} disabled={loggingOut}>LOG OUT</button>
-      </div>
-      <FormMessage id="profileMessage" message={message} />
-      <section className="profile-card" id="profileCard" hidden={!profile}>
-        <div className="profile-identity">
-          <div className="avatar-wrap">
+        <button id="logoutButton" className="button outline dash-logout" type="button" onClick={onLogout} disabled={loggingOut}>
+          {loggingOut ? 'LOGGING OUT…' : 'LOG OUT'}
+        </button>
+      </section>
+
+      {message?.type === 'error' && <FormMessage id="profileMessage" message={message} />}
+
+      <div className="dash-grid">
+        <article className="rider-pass" aria-label="Your PFH rider pass">
+          <Calligraphy className="pass-watermark" />
+          <header className="pass-top">
+            <span>PFH RIDER PASS</span>
+            <span>{riderNumber}</span>
+          </header>
+          <div className="pass-photo">
             {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied remote/blob URLs */}
             <img className="avatar" id="profilePicture" src={picture} alt="Your rider avatar" onError={() => setAvatarFailed(true)} />
-            <label htmlFor="avatarInput" className="upload-control">CHANGE PHOTO</label>
+            <label htmlFor="avatarInput" className="upload-control">{previewUrl ? 'CHOOSE ANOTHER' : 'CHANGE PHOTO'}</label>
             <input id="avatarInput" ref={avatarInput} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={onAvatarChange} disabled={saving} />
+            {selectedAvatar && (
+              <button className="button red pass-save" type="submit" form="profileForm" disabled={saving}>
+                {saving ? 'SAVING…' : 'SAVE PHOTO'}
+              </button>
+            )}
           </div>
-          <div>
-            <h2 id="displayName">{field('full_name') || 'PFH RIDER'}</h2>
-            <p id="displayUsername">{profile?.username ? '@' + profile.username : '@rider'}</p>
-          </div>
+          <h2 id="displayName">{field('full_name') || 'PFH RIDER'}</h2>
+          <p className="pass-handle" id="displayUsername">@{field('username') || 'rider'}</p>
+          <dl className="pass-details">
+            <div><dt>Machine</dt><dd>{field('bike_name') || '—'}</dd></div>
+            <div><dt>Engine</dt><dd>{profile.bike_cc ? `${profile.bike_cc} CC` : '—'}</dd></div>
+            <div><dt>Home city</dt><dd>{field('city') || '—'}</dd></div>
+            <div><dt>Member since</dt><dd>{memberSince || '—'}</dd></div>
+          </dl>
+          <footer className="pass-foot">RIDE SAFE. RIDE TOGETHER.</footer>
+        </article>
+
+        <div className="dash-side">
+          <article className="dash-tile garage-tile">
+            <p className="eyebrow">YOUR MACHINE</p>
+            <h3>{field('bike_name') || 'Add your bike'}</h3>
+            <p className="garage-cc">{profile.bike_cc || '—'}<span>CC</span></p>
+          </article>
+
+          <article className="dash-tile ride-tile" aria-live="polite">
+            <p className="eyebrow">NEXT RIDE</p>
+            {rideState === 'loading' && <p className="tile-note">Checking the ride calendar…</p>}
+            {rideState !== 'loading' && nextRide && (
+              <>
+                <span className="outline-label">
+                  {nextRideDate ? new Date(nextRideDate).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : 'DATE TO BE ANNOUNCED'}
+                </span>
+                <h3>{nextRide.title || 'PFH ride'}</h3>
+                {nextRide.location && <p className="tile-note">{nextRide.location}</p>}
+                <a className="text-link" href={nextRideLink || WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                  {nextRideLink ? 'Register for this ride' : 'Join on WhatsApp'}
+                </a>
+              </>
+            )}
+            {rideState !== 'loading' && !nextRide && (
+              <>
+                <h3>Nothing on the calendar yet.</h3>
+                <p className="tile-note">New rides get announced in the WhatsApp group first.</p>
+                <a className="text-link" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Join the WhatsApp group</a>
+              </>
+            )}
+          </article>
+
+          <nav className="dash-links" aria-label="Rider shortcuts">
+            {isAdmin && <Link className="dash-admin-link" href="/admin/">Admin: manage rides <span>→</span></Link>}
+            <Link href="/#events">All rides <span>→</span></Link>
+            <Link href="/crew/">Meet the crew <span>→</span></Link>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp group <span>↗</span></a>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram <span>↗</span></a>
+          </nav>
+        </div>
+      </div>
+
+      <section className="dash-edit">
+        <div className="dash-edit-intro">
+          <p className="eyebrow"><span className="tiny-line"></span> EDIT PROFILE</p>
+          <h2>YOUR<br /><span>STORY.</span></h2>
+          <p>Tell the pack about your machine, your favourite roads and how you got into riding.</p>
         </div>
         <form id="profileForm" onSubmit={onSubmit}>
-          <div className="profile-form-grid">
-            <label>Full name<input name="full_name" readOnly value={field('full_name')} /></label>
-            <label>Username<input name="username" readOnly value={field('username')} /></label>
-            <label>Email address<input name="email" type="email" readOnly value={currentUser?.email || ''} /></label>
-            <label>City<input name="city" readOnly value={field('city')} /></label>
-            <label>Bike name<input name="bike_name" readOnly value={field('bike_name')} /></label>
-            <label>Engine capacity<input name="bike_cc" readOnly value={profile?.bike_cc ? `${profile.bike_cc} CC` : ''} /></label>
-            <label>Date of birth<input name="date_of_birth" readOnly value={formatDate(profile?.date_of_birth)} /></label>
-            <label className="wide">
-              Rider bio
-              <textarea name="bio" id="bio" rows={4} maxLength={500} placeholder="Your machine, your favourite roads, your riding story…" value={bio} onChange={event => setBio(event.target.value)} />
-              <span className="bio-counter" id="bioCounter">{bio.length} / 500 characters</span>
-            </label>
-          </div>
+          <label>
+            Rider bio
+            <textarea name="bio" id="bio" rows={5} maxLength={500} placeholder="Your machine, your favourite roads, your riding story…" value={bio} onChange={event => setBio(event.target.value)} />
+            <span className="bio-counter" id="bioCounter">{bio.length} / 500</span>
+          </label>
           <div className="profile-actions">
-            <button className="button red" type="submit" disabled={saving}>SAVE CHANGES <span className="button-icon">+</span></button>
-            <Link className="text-link" href="/#events">Find your next ride</Link>
+            <button className="button red" type="submit" disabled={saving}>{saving ? 'SAVING…' : <>SAVE CHANGES <span className="button-icon">+</span></>}</button>
           </div>
           <FormMessage id="saveMessage" message={saveMessage} />
+          <dl className="account-details">
+            <div><dt>Email</dt><dd>{currentUser?.email}</dd></div>
+            <div><dt>Date of birth</dt><dd>{formatDate(profile.date_of_birth) || '—'}</dd></div>
+            <div><dt>Username</dt><dd>@{field('username') || 'rider'}</dd></div>
+          </dl>
+          <p className="account-note">Need to change these details? Message PFH on Instagram or WhatsApp.</p>
         </form>
       </section>
     </main>

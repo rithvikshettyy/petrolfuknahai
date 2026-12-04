@@ -57,6 +57,7 @@ export default function HomeHeader() {
             {label}
           </a>
         ))}
+        <Link href="/crew/" onClick={() => setOpen(false)}>Crew</Link>
       </nav>
       <Link className="header-login" href={loggedIn ? '/profile/' : '/login/'}>
         {loggedIn ? 'My profile ' : 'Rider login '}

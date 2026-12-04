@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PFH, WHATSAPP_URL } from '@/lib/pfh';
 
-const rideDate = ride => ride.date || ride.start_date || ride.ride_date;
+export const rideDate = ride => ride.date || ride.start_date || ride.ride_date;
 
-function registrationUrl(value) {
+export function registrationUrl(value) {
   try {
     const candidate = new URL(value);
     if (['https:', 'http:'].includes(candidate.protocol)) return candidate.href;
