@@ -1,7 +1,9 @@
 import { Barlow } from 'next/font/google';
 import localFont from 'next/font/local';
 import SiteFooter from '@/components/SiteFooter';
+import { THEME_BOOT } from '@/lib/theme';
 import './globals.css';
+import './theme-light.css';
 
 // Self-hosted at build time: no render-blocking request to Google Fonts.
 // Prefectura (free for commercial use, see app/fonts/Prefectura-LICENSE.txt): one heavy weight, used for display type.
@@ -23,7 +25,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${heading.variable} ${body.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Applies the saved light/dark choice before the page paints. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         {children}
         <SiteFooter />

@@ -1,5 +1,5 @@
 'use client';
-import { ChevronDown, KeyRound, LayoutDashboard, LogOut, ShieldCheck, UserPen, Users } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Settings, ShieldCheck, UserPen, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -112,7 +112,7 @@ export default function UserMenu({ children }) {
           <Link role="menuitem" href="/profile/" onClick={close}><LayoutDashboard aria-hidden="true" /> Dashboard</Link>
           <Link role="menuitem" href="/profile/#edit" onClick={close}><UserPen aria-hidden="true" /> Edit profile</Link>
           <Link role="menuitem" href="/community/" onClick={close}><Users aria-hidden="true" /> Community</Link>
-          <Link role="menuitem" href="/reset/?change=1" onClick={close}><KeyRound aria-hidden="true" /> Change password</Link>
+          <Link role="menuitem" href="/settings/" onClick={close}><Settings aria-hidden="true" /> Settings</Link>
           {isAdmin && <Link role="menuitem" href="/admin/" onClick={close}><ShieldCheck aria-hidden="true" /> Admin: manage rides</Link>}
           <hr />
           <button role="menuitem" type="button" className="user-menu-logout" onClick={logout}><LogOut aria-hidden="true" /> Log out</button>

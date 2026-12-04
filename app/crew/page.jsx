@@ -48,7 +48,8 @@ export default function CrewPage() {
   return (
     <div className="crew-page">
       <a className="skip" href="#main">Skip to content</a>
-      <PageHeader />
+      {/* Sits over the hero photo, so it keeps the dark look in light mode. */}
+      <div className="dark-island"><PageHeader /></div>
       <main id="main">
         <section className="crew-hero">
           <div className="crew-hero-image" role="img" aria-label="Rider in a balaclava and PFH hoodie standing beside a sport bike in a dark parking garage"></div>

@@ -32,7 +32,8 @@ export default function Home() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <HomeHeader />
+      {/* Sits over the hero photo, so it keeps the dark look in light mode. */}
+      <div className="dark-island"><HomeHeader /></div>
       <main id="main">
         <section id="home" className="hero">
           <div className="hero-image" role="img" aria-label="Two PFH riders in crew hoodies standing with their bikes in a parking garage at night"></div>
