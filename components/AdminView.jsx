@@ -1,4 +1,5 @@
 'use client';
+import { Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -223,7 +224,7 @@ export default function AdminView() {
                 </button>
               ))}
             </div>
-            <button className="button red" type="button" onClick={() => openEditor(null)}>NEW RIDE <span className="button-icon">+</span></button>
+            <button className="button red" type="button" onClick={() => openEditor(null)}>NEW RIDE <Plus className="button-icon" aria-hidden="true" /></button>
           </div>
 
           {shown.length === 0 && (
@@ -268,7 +269,7 @@ export default function AdminView() {
           <aside className="admin-editor" aria-label={editing.id ? 'Edit ride' : 'New ride'}>
             <div className="admin-editor-head">
               <h2>{editing.id ? 'EDIT RIDE' : 'NEW RIDE'}</h2>
-              <button type="button" className="admin-close" onClick={() => setEditing(null)} aria-label="Close editor">×</button>
+              <button type="button" className="admin-close" onClick={() => setEditing(null)} aria-label="Close editor"><X aria-hidden="true" /></button>
             </div>
             <form onSubmit={onSave}>
               <label>Title<input value={form.title} onChange={setField('title')} placeholder="Sunrise run to Lonavala" maxLength={120} required /></label>

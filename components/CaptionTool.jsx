@@ -1,9 +1,10 @@
 'use client';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import FormMessage from './FormMessage';
 
 export function buildCaption({ bike, ride, place }) {
-  return `🏍️ ${ride}\n\nBike: ${bike}\n📍 ${place}\n\nGood bikes, good people and great rides.\nRide together. Explore together. Stay safe.\n\nDM @petrol.fukna.hai to connect with the community!\n\n#PFH #PetrolFuknaHai #BikeCommunity #BikersOfIndia #BikeRide #MotorcycleLife #RideTogether #BikeMeetup #IndianBikers #MotorcycleCommunity`;
+  return `${ride}\n\nBike: ${bike}\nLocation: ${place}\n\nGood bikes, good people and great rides.\nRide together. Explore together. Stay safe.\n\nDM @petrol.fukna.hai to connect with the community!\n\n#PFH #PetrolFuknaHai #BikeCommunity #BikersOfIndia #BikeRide #MotorcycleLife #RideTogether #BikeMeetup #IndianBikers #MotorcycleCommunity`;
 }
 
 export default function CaptionTool() {
@@ -33,7 +34,7 @@ export default function CaptionTool() {
 
   return (
     <details className="caption-tool">
-      <summary>Riding today? Create a caption for your post <span>+</span></summary>
+      <summary>Riding today? Create a caption for your post <span><Plus aria-hidden="true" /></span></summary>
       <form id="captionForm" onSubmit={onSubmit}>
         <div className="form-grid">
           <label>Your bike<input name="bike" placeholder="e.g. Royal Enfield Guerrilla 450" required maxLength={120} /></label>

@@ -1,4 +1,5 @@
 'use client';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import FormMessage from './FormMessage';
@@ -57,7 +58,7 @@ export default function SignupForm() {
         <label className="wide">City<input name="city" autoComplete="address-level2" placeholder="Where do you ride from?" required maxLength={100} /></label>
       </div>
       <button className="button red" type="submit" disabled={Boolean(pending)}>
-        {pending || <>CREATE ACCOUNT <span className="button-icon">+</span></>}
+        {pending || <>CREATE ACCOUNT <Plus className="button-icon" aria-hidden="true" /></>}
       </button>
       <p className="required-note">You may need to confirm your email before logging in.</p>
       <FormMessage id="authMessage" message={message} />

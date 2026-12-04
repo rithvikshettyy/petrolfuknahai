@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import Calligraphy from '@/components/Calligraphy';
@@ -149,7 +150,7 @@ export default function CrewPage() {
             <h2>READY TO<br />RIDE WITH US?</h2>
             <p>Join the WhatsApp community to hear about the next ride, or build your rider profile so the crew knows who’s under the helmet.</p>
             <div className="crew-join-actions">
-              <a className="button red" href={WHATSAPP_URL} {...external}>JOIN ON WHATSAPP <span className="button-icon">+</span><span className="visually-hidden"> (opens in a new tab)</span></a>
+              <a className="button red" href={WHATSAPP_URL} {...external}>JOIN ON WHATSAPP <Plus className="button-icon" aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a>
               <Link className="button outline" href="/signup/">CREATE RIDER PROFILE</Link>
             </div>
             <a className="text-link" href={INSTAGRAM_URL} {...external}>Or follow @petrol.fukna.hai<span className="visually-hidden"> (opens in a new tab)</span></a>

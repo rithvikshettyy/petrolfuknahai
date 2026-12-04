@@ -1,4 +1,5 @@
 'use client';
+import { Menu, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Brand from './Brand';
@@ -49,7 +50,7 @@ export default function HomeHeader() {
         aria-controls="navigation"
         onClick={() => setOpen(value => !value)}
       >
-        <span></span><span></span>
+        {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
       </button>
       <nav id="navigation" aria-label="Main navigation" className={open ? 'open' : undefined}>
         {SECTIONS.map(([id, label]) => (
@@ -61,10 +62,7 @@ export default function HomeHeader() {
       </nav>
       <Link className="header-login" href={loggedIn ? '/profile/' : '/login/'}>
         {loggedIn ? 'My profile ' : 'Rider login '}
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 21v-3a7 7 0 0 1 14 0v3" />
-        </svg>
+        <User aria-hidden="true" />
       </Link>
     </header>
   );

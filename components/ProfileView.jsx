@@ -1,4 +1,5 @@
 'use client';
+import { Plus, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -276,11 +277,11 @@ export default function ProfileView() {
           </article>
 
           <nav className="dash-links" aria-label="Rider shortcuts">
-            {isAdmin && <Link className="dash-admin-link" href="/admin/">Admin: manage rides <span>→</span></Link>}
-            <Link href="/#events">All rides <span>→</span></Link>
-            <Link href="/crew/">Meet the crew <span>→</span></Link>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp group <span>↗</span></a>
-            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram <span>↗</span></a>
+            {isAdmin && <Link className="dash-admin-link" href="/admin/">Admin: manage rides <ArrowRight aria-hidden="true" /></Link>}
+            <Link href="/#events">All rides <ArrowRight aria-hidden="true" /></Link>
+            <Link href="/crew/">Meet the crew <ArrowRight aria-hidden="true" /></Link>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp group <ArrowUpRight aria-hidden="true" /></a>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight aria-hidden="true" /></a>
           </nav>
         </div>
       </div>
@@ -298,7 +299,7 @@ export default function ProfileView() {
             <span className="bio-counter" id="bioCounter">{bio.length} / 500</span>
           </label>
           <div className="profile-actions">
-            <button className="button red" type="submit" disabled={saving}>{saving ? 'SAVING…' : <>SAVE CHANGES <span className="button-icon">+</span></>}</button>
+            <button className="button red" type="submit" disabled={saving}>{saving ? 'SAVING…' : <>SAVE CHANGES <Plus className="button-icon" aria-hidden="true" /></>}</button>
           </div>
           <FormMessage id="saveMessage" message={saveMessage} />
           <dl className="account-details">

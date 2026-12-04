@@ -1,3 +1,4 @@
+import { ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 import Calligraphy from './Calligraphy';
 import Year from './Year';
@@ -59,12 +60,17 @@ export default function SiteFooter() {
         </nav>
       </div>
       <div className="footer-bottom">
-        <span>© <Year /> PFH · Petrol Fukna Hai. All roads reserved.</span>
+        <div className="footer-copy">
+          <span>© <Year /> PFH · Petrol Fukna Hai. All roads reserved.</span>
+          <p className="footer-credit">
+            Built by <a href="https://instagram.com/rithv1k7" {...external}>@rithv1k7<span className="visually-hidden"> (opens in a new tab)</span></a>
+          </p>
+        </div>
         <nav className="footer-legal" aria-label="Legal">
           <Link href="/terms/">Terms of Use</Link>
           <Link href="/privacy/">Privacy Policy</Link>
         </nav>
-        <a href="#" className="footer-top-link">Back to top ↑</a>
+        <a href="#" className="footer-top-link">Back to top <ArrowUp aria-hidden="true" /></a>
       </div>
     </footer>
   );

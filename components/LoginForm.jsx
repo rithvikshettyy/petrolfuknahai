@@ -1,4 +1,5 @@
 'use client';
+import { Plus } from 'lucide-react';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -36,7 +37,7 @@ export default function LoginForm() {
         <PasswordInput autoComplete="current-password" placeholder="Your password" required />
       </div>
       <button className="button red" type="submit" disabled={Boolean(pending)}>
-        {pending || <>LOGIN <span className="button-icon">+</span></>}
+        {pending || <>LOGIN <Plus className="button-icon" aria-hidden="true" /></>}
       </button>
       <FormMessage id="authMessage" message={message} />
     </form>

@@ -1,4 +1,5 @@
 'use client';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PFH, WHATSAPP_URL } from '@/lib/pfh';
@@ -81,7 +82,7 @@ export default function Rides() {
               </p>
               <div className="ride-empty-actions">
                 <a className="button red" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                  GET RIDE UPDATES <span className="button-icon">+</span>
+                  GET RIDE UPDATES <Plus className="button-icon" aria-hidden="true" />
                 </a>
                 <Link className="text-link" href="/login/">Rider login</Link>
               </div>
