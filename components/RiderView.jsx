@@ -1,10 +1,10 @@
 'use client';
-import { ArrowLeft, LogIn, UserPen } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, LogIn, UserCheck, UserPen, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Calligraphy from './Calligraphy';
 import { RiderAvatar } from './CommunityView';
-import { fetchRiders, joinedLabel, safeImage } from '@/lib/riders';
+import { fetchRiders, joinedLabel, safeImage, setFollow } from '@/lib/riders';
 
 // Public (members-only) rider profile: /rider/?u=<username>
 export default function RiderView() {
@@ -13,6 +13,7 @@ export default function RiderView() {
   const [rider, setRider] = useState(null);
   const [isMe, setIsMe] = useState(false);
   const [error, setError] = useState('');
+  const [follow, setFollowState] = useState({ on: false, count: 0, busy: false, error: '' });
 
   useEffect(() => {
     let active = true;
@@ -25,11 +26,25 @@ export default function RiderView() {
         if (!found) { setState('missing'); return; }
         setRider(found);
         setIsMe(found.id === me);
+        setFollowState({ on: !!found.followed_by_me, count: Number(found.followers) || 0, busy: false, error: '' });
         setState('ready');
       })
       .catch(err => { if (active) { setError(err.message); setState(err.code === 'signed_out' ? 'signed_out' : 'error'); } });
     return () => { active = false; };
   }, []);
+
+  async function toggleFollow() {
+    if (follow.busy) return;
+    const next = !follow.on;
+    // Optimistic: flip straight away, roll back if the server refuses.
+    setFollowState(f => ({ on: next, count: Math.max(0, f.count + (next ? 1 : -1)), busy: true, error: '' }));
+    try {
+      await setFollow(rider.id, next);
+      setFollowState(f => ({ ...f, busy: false }));
+    } catch (err) {
+      setFollowState(f => ({ on: !next, count: Math.max(0, f.count + (next ? -1 : 1)), busy: false, error: err.message }));
+    }
+  }
 
   const back = <Link className="rider-back" href="/community/"><ArrowLeft aria-hidden="true" /> All riders</Link>;
 
@@ -59,6 +74,7 @@ export default function RiderView() {
   }
 
   const bikePhoto = safeImage(rider.bike_photo_url);
+  const hasFollows = rider.followers !== undefined; // false until supabase-follows.sql has run
   const firstName = (rider.full_name || rider.username).trim().split(/\s+/)[0];
 
   return (
@@ -76,6 +92,29 @@ export default function RiderView() {
           </div>
           <h1 className="rider-name">{rider.full_name || rider.username}</h1>
           <p className="pass-handle">@{rider.username}</p>
+          {hasFollows && (
+            <div className="rider-follow">
+              <p className="rider-follow-counts">
+                <span><strong>{follow.count}</strong> {follow.count === 1 ? 'follower' : 'followers'}</span>
+                <span><strong>{Number(rider.following) || 0}</strong> following</span>
+              </p>
+              {!isMe && (
+                <button
+                  type="button"
+                  className={'button ' + (follow.on ? 'outline' : 'red') + ' rider-follow-button'}
+                  aria-pressed={follow.on}
+                  disabled={follow.busy}
+                  onClick={toggleFollow}
+                >
+                  {follow.on ? 'FOLLOWING' : 'FOLLOW'}
+                  {follow.busy
+                    ? <LoaderCircle className="button-icon spin" aria-hidden="true" />
+                    : follow.on ? <UserCheck className="button-icon" aria-hidden="true" /> : <UserPlus className="button-icon" aria-hidden="true" />}
+                </button>
+              )}
+              {follow.error && <p className="rider-follow-error" role="alert">{follow.error}</p>}
+            </div>
+          )}
           <dl className="pass-details">
             <div><dt>Machine</dt><dd>{rider.bike_name || '—'}</dd></div>
             <div><dt>Engine</dt><dd>{rider.bike_cc ? `${rider.bike_cc} CC` : '—'}</dd></div>

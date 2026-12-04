@@ -2,6 +2,8 @@
 -- Riders' details live in their private auth metadata, which other riders cannot read.
 -- This function shares only the public-safe fields (never email or date of birth) with signed-in riders.
 -- Riders who set hide_from_community = true on their profile are left out.
+-- supabase-follows.sql replaces this function with one that also returns follower counts.
+-- Once that has run, don't run this file again (the return types differ).
 
 create or replace function public.community_riders(p_username text default null)
 returns table (
